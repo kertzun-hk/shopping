@@ -613,8 +613,8 @@
         // =====================================================================
         // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
         // =====================================================================
-        const SUPABASE_URL = 'https://unjlbutavmgafejvacmq.supabase.co';       // e.g. 'https://xyzcompany.supabase.co'
-        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrWGQZ4J_a8kQr3tEw_yrRWbjbQ'; // e.g. 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
+        const SUPABASE_URL = 'https://unjlbutavmqafevvacmq.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrW8QZ4J_aBkQr3tEw_yrRMbjb0';
         const SUPABASE_WORKSPACE_ID = 'family_shared';
 
         // =====================================================================
@@ -650,15 +650,19 @@
             if (status === 'synced') {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-600"></i><span id="cloudSyncLabel">${isZh ? '雲端已同步' : 'Cloud Synced'}</span>`;
+                badge.removeAttribute('onclick');
             } else if (status === 'saving') {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-600 animate-spin"></i><span id="cloudSyncLabel">${isZh ? '儲存中...' : 'Saving...'}</span>`;
+                badge.removeAttribute('onclick');
             } else if (status === 'error') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80 rounded-xl shrink-0';
-                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-600"></i><span id="cloudSyncLabel">${isZh ? '離線模式' : 'Offline'}</span>`;
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl shrink-0 cursor-pointer transition-colors';
+                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-600"></i><span id="cloudSyncLabel">${isZh ? '離線模式（重試）' : 'Offline (Retry)'}</span>`;
+                badge.setAttribute('onclick', 'window.__smartcartCloud?.retrySync()');
             } else {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-400"></i><span id="cloudSyncLabel">${isZh ? '連線中...' : 'Connecting...'}</span>`;
+                badge.removeAttribute('onclick');
             }
             if (window.lucide) window.lucide.createIcons();
         }
@@ -709,7 +713,7 @@
                     updateCloudStatusBadge('synced');
                 }
             } catch (err) {
-                console.error('Cloud save failed:', err);
+                console.warn('Cloud save paused (offline):', err?.message || err);
                 updateCloudStatusBadge('error');
             }
         }
@@ -788,13 +792,14 @@
         }
 
         async function initCloudSync() {
+            updateCloudStatusBadge('connecting');
             // Prefer Supabase when configured
             if (hasValidSupabaseConfig()) {
                 try {
                     await initSupabaseSync();
                     return;
                 } catch (err) {
-                    console.error('Supabase initialization error:', err);
+                    console.warn('Supabase unreachable in current environment, running offline:', err?.message || err);
                     updateCloudStatusBadge('error');
                     return;
                 }
@@ -836,19 +841,20 @@
                         }
                     },
                     (err) => {
-                        console.error('Cloud listener error:', err);
+                        console.warn('Cloud listener paused (offline):', err?.message || err);
                         updateCloudStatusBadge('error');
                     }
                 );
             } catch (err) {
-                console.error('Cloud initialization error:', err);
+                console.warn('Cloud initialization paused (offline):', err?.message || err);
                 updateCloudStatusBadge('error');
             }
         }
 
         window.__smartcartCloud = {
             pushStateToCloud,
-            updateCloudStatusBadge
+            updateCloudStatusBadge,
+            retrySync: initCloudSync
         };
 
         window.addEventListener('DOMContentLoaded', () => {
