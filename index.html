@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Load Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Load Supabase JS v2 for real-time cloud sync -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Load Inter & Noto Sans TC fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -608,9 +610,20 @@
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
+        // =====================================================================
+        // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
+        // =====================================================================
+        const SUPABASE_URL = 'https://unjlbutavmgafejvacmq.supabase.co/rest/v1/';       // e.g. 'https://xyzcompany.supabase.co'
+        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrWGQZ4J_a8kQr3tEw_yrRWbjbQ'; // e.g. 'eyJhbGciOiJIUzI1NiIsInR5cCI6...'
+        const SUPABASE_WORKSPACE_ID = 'family_shared';
+
+        // =====================================================================
+        // OPTION B: FIREBASE CONFIG (Used automatically inside Gemini workspace)
+        // =====================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
+        let supabaseClient = null;
         let db = null;
         let auth = null;
         let cloudUser = null;
@@ -618,22 +631,33 @@
         let cloudReady = false;
         let lastSavedJson = '';
 
+        function hasValidSupabaseConfig() {
+            return (
+                typeof window.supabase !== 'undefined' &&
+                SUPABASE_URL &&
+                SUPABASE_URL.startsWith('https://') &&
+                !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
+                SUPABASE_ANON_KEY &&
+                !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+            );
+        }
+
         function updateCloudStatusBadge(status) {
             const badge = document.getElementById('cloudSyncBadge');
             const label = document.getElementById('cloudSyncLabel');
             if (!badge || !label) return;
             const isZh = typeof state !== 'undefined' && state.lang === 'zh-TW';
             if (status === 'synced') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-600"></i><span id="cloudSyncLabel">${isZh ? '雲端已同步' : 'Cloud Synced'}</span>`;
             } else if (status === 'saving') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 rounded-xl';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-600 animate-spin"></i><span id="cloudSyncLabel">${isZh ? '儲存中...' : 'Saving...'}</span>`;
             } else if (status === 'error') {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80 rounded-xl';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-600"></i><span id="cloudSyncLabel">${isZh ? '離線模式' : 'Offline'}</span>`;
             } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-400"></i><span id="cloudSyncLabel">${isZh ? '連線中...' : 'Connecting...'}</span>`;
             }
             if (window.lucide) window.lucide.createIcons();
@@ -656,15 +680,34 @@
         }
 
         async function pushStateToCloud() {
-            if (!cloudUser || !cloudDocRef || !cloudReady) return;
+            if (!cloudReady) return;
             const payload = buildCloudPayload();
             const comparable = JSON.stringify({ ...payload, updatedAt: 0 });
             if (comparable === lastSavedJson) return;
             lastSavedJson = comparable;
             updateCloudStatusBadge('saving');
+
             try {
-                await setDoc(cloudDocRef, payload, { merge: true });
-                updateCloudStatusBadge('synced');
+                if (supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from('smartcart_workspaces')
+                        .upsert(
+                            {
+                                id: SUPABASE_WORKSPACE_ID,
+                                data: payload,
+                                updated_at: new Date().toISOString()
+                            },
+                            { onConflict: 'id' }
+                        );
+                    if (error) throw error;
+                    updateCloudStatusBadge('synced');
+                    return;
+                }
+
+                if (cloudUser && cloudDocRef) {
+                    await setDoc(cloudDocRef, payload, { merge: true });
+                    updateCloudStatusBadge('synced');
+                }
             } catch (err) {
                 console.error('Cloud save failed:', err);
                 updateCloudStatusBadge('error');
@@ -702,7 +745,62 @@
             if (typeof renderAll === 'function') renderAll();
         }
 
+        async function initSupabaseSync() {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            // 1. Load initial workspace row
+            const { data: row, error } = await supabaseClient
+                .from('smartcart_workspaces')
+                .select('data')
+                .eq('id', SUPABASE_WORKSPACE_ID)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (row && row.data) {
+                applyCloudSnapshot(row.data);
+                cloudReady = true;
+                updateCloudStatusBadge('synced');
+            } else {
+                cloudReady = true;
+                await pushStateToCloud();
+            }
+
+            // 2. Subscribe to real-time changes from other family devices
+            supabaseClient
+                .channel('smartcart-family-sync')
+                .on(
+                    'postgres_changes',
+                    {
+                        event: '*',
+                        schema: 'public',
+                        table: 'smartcart_workspaces',
+                        filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
+                    },
+                    (payload) => {
+                        if (payload.new && payload.new.data) {
+                            applyCloudSnapshot(payload.new.data);
+                            updateCloudStatusBadge('synced');
+                        }
+                    }
+                )
+                .subscribe();
+        }
+
         async function initCloudSync() {
+            // Prefer Supabase when configured
+            if (hasValidSupabaseConfig()) {
+                try {
+                    await initSupabaseSync();
+                    return;
+                } catch (err) {
+                    console.error('Supabase initialization error:', err);
+                    updateCloudStatusBadge('error');
+                    return;
+                }
+            }
+
+            // Fallback to Firebase if configured
             if (!firebaseConfig) {
                 updateCloudStatusBadge('error');
                 return;
@@ -723,7 +821,6 @@
                     return;
                 }
 
-                // Public shared family workspace document under strict /artifacts/{appId}/public/data/{collectionName} path
                 cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'smartcart_family', 'shared_workspace');
 
                 onSnapshot(
