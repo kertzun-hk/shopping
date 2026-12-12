@@ -8,8 +8,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Load Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Load Supabase JS v2 for real-time cloud sync -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Load Inter & Noto Sans TC fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -609,6 +607,7 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
         // =====================================================================
         // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
@@ -630,10 +629,11 @@
         let cloudDocRef = null;
         let cloudReady = false;
         let lastSavedJson = '';
+        let lastCloudError = '';
 
         function hasValidSupabaseConfig() {
             return (
-                typeof window.supabase !== 'undefined' &&
+                typeof createClient === 'function' &&
                 SUPABASE_URL &&
                 SUPABASE_URL.startsWith('https://') &&
                 !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
@@ -642,14 +642,17 @@
             );
         }
 
-        function updateCloudStatusBadge(status) {
+        function updateCloudStatusBadge(status, detailMsg = '') {
+            if (detailMsg) lastCloudError = detailMsg;
             const badge = document.getElementById('cloudSyncBadge');
             const label = document.getElementById('cloudSyncLabel');
             if (!badge || !label) return;
             const isZh = typeof state !== 'undefined' && state.lang === 'zh-TW';
             if (status === 'synced') {
+                lastCloudError = '';
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-600"></i><span id="cloudSyncLabel">${isZh ? '雲端已同步' : 'Cloud Synced'}</span>`;
+                badge.title = 'Cloud Synced';
                 badge.removeAttribute('onclick');
             } else if (status === 'saving') {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 rounded-xl shrink-0';
@@ -657,8 +660,9 @@
                 badge.removeAttribute('onclick');
             } else if (status === 'error') {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl shrink-0 cursor-pointer transition-colors';
-                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-600"></i><span id="cloudSyncLabel">${isZh ? '離線模式（重試）' : 'Offline (Retry)'}</span>`;
-                badge.setAttribute('onclick', 'window.__smartcartCloud?.retrySync()');
+                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-600"></i><span id="cloudSyncLabel">${isZh ? '離線（點按重試）' : 'Offline (Retry)'}</span>`;
+                badge.title = lastCloudError ? `Offline: ${lastCloudError}` : 'Offline - Click to retry';
+                badge.setAttribute('onclick', 'window.__smartcartCloud?.showDebugAndRetry()');
             } else {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl shrink-0';
                 badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-400"></i><span id="cloudSyncLabel">${isZh ? '連線中...' : 'Connecting...'}</span>`;
@@ -713,8 +717,9 @@
                     updateCloudStatusBadge('synced');
                 }
             } catch (err) {
-                console.warn('Cloud save paused (offline):', err?.message || err);
-                updateCloudStatusBadge('error');
+                const msg = err?.message || String(err);
+                console.warn('Cloud save paused (offline):', msg);
+                updateCloudStatusBadge('error', msg);
             }
         }
 
@@ -750,7 +755,7 @@
         }
 
         async function initSupabaseSync() {
-            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
             // 1. Load initial workspace row
             const { data: row, error } = await supabaseClient
@@ -799,8 +804,9 @@
                     await initSupabaseSync();
                     return;
                 } catch (err) {
-                    console.warn('Supabase unreachable in current environment, running offline:', err?.message || err);
-                    updateCloudStatusBadge('error');
+                    const msg = err?.message || String(err);
+                    console.warn('Supabase unreachable in current environment, running offline:', msg);
+                    updateCloudStatusBadge('error', msg);
                     return;
                 }
             }
@@ -854,7 +860,13 @@
         window.__smartcartCloud = {
             pushStateToCloud,
             updateCloudStatusBadge,
-            retrySync: initCloudSync
+            retrySync: initCloudSync,
+            showDebugAndRetry: () => {
+                if (lastCloudError && typeof showToast === 'function') {
+                    showToast(`Sync error: ${lastCloudError}`);
+                }
+                initCloudSync();
+            }
         };
 
         window.addEventListener('DOMContentLoaded', () => {
