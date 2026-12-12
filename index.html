@@ -57,9 +57,25 @@
         .toast-enter {
             animation: toastIn 0.2s ease-out forwards;
         }
+        /* Prevent iOS Safari input auto-zoom and horizontal overflow on mobile */
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        @media (max-width: 639px) {
+            input[type="text"],
+            input[type="number"],
+            input[type="password"],
+            input[type="url"],
+            input[type="date"],
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-brand-100 selection:text-brand-800">
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased selection:bg-brand-100 selection:text-brand-800 pb-6">
     <!-- Family Access Gate Overlay (Shown until unlocked with family PIN) -->
     <div id="familyAccessGate" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-white rounded-3xl border border-slate-200 w-full max-w-md p-6 shadow-2xl space-y-5 my-auto">
@@ -105,61 +121,65 @@
 
     <!-- Top Application Header -->
     <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-                <!-- Brand Title -->
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-2xs shrink-0">
-                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h1 id="appTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">SmartCart</h1>
-                        <p id="appSubtitle" class="text-xs text-slate-500 leading-tight truncate">Shopping, Storage &amp; Recipes</p>
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                <!-- Brand Title & Cloud Sync Badge on Mobile Top Row -->
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-2xs shrink-0">
+                            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h1 id="appTitle" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">SmartCart</h1>
+                            <p id="appSubtitle" class="text-[11px] sm:text-xs text-slate-500 leading-tight truncate">Shopping, Storage &amp; Recipes</p>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Right Controls: Family PIN Settings/Lock, Font Size Adjuster & Language Switcher -->
-                <div class="flex items-center gap-2 shrink-0 flex-wrap">
-                    <button
-                        type="button"
-                        onclick="openFamilyAccessModal()"
-                        id="familyMembersBtn"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200/80 rounded-xl transition-colors"
-                        title="Family PIN settings"
-                    >
-                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-brand-700"></i>
-                        <span id="activeMemberBadge">Family PIN</span>
-                    </button>
-                    <button
-                        type="button"
-                        onclick="lockFamilyAccess()"
-                        id="lockFamilyBtn"
-                        class="inline-flex items-center justify-center p-1.5 text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 rounded-xl transition-colors"
-                        title="Lock family session"
-                        aria-label="Lock family session"
-                    >
-                        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-                    </button>
+                <!-- Right Controls: Family PIN Settings/Lock, Font Size Adjuster, Language Switcher & Cloud Status -->
+                <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button
+                            type="button"
+                            onclick="openFamilyAccessModal()"
+                            id="familyMembersBtn"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200/80 rounded-xl transition-colors"
+                            title="Family PIN settings"
+                        >
+                            <i data-lucide="key-round" class="w-3.5 h-3.5 text-brand-700"></i>
+                            <span id="activeMemberBadge">Family PIN</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="lockFamilyAccess()"
+                            id="lockFamilyBtn"
+                            class="inline-flex items-center justify-center w-8 h-8 min-h-[34px] text-xs font-bold bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200/80 rounded-xl transition-colors"
+                            title="Lock family session"
+                            aria-label="Lock family session"
+                        >
+                            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
 
                     <!-- Font Size Controls -->
-                    <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-0.5" role="group" aria-label="Font size controls">
+                    <div class="inline-flex items-center bg-slate-100 border border-slate-200/80 rounded-xl p-0.5 shrink-0" role="group" aria-label="Font size controls">
                         <button
                             type="button"
                             onclick="stepFontSize(-5)"
-                            class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white hover:text-brand-700 rounded-lg transition-colors"
+                            class="px-2 py-1 min-h-[30px] text-xs font-bold text-slate-700 hover:bg-white hover:text-brand-700 rounded-lg transition-colors"
                             title="Decrease text size"
                         >A-</button>
                         <button
                             type="button"
                             onclick="resetFontSize()"
                             id="fontSizeLabel"
-                            class="px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-white rounded-lg transition-colors tabular-nums"
+                            class="px-1.5 sm:px-2 py-1 min-h-[30px] text-xs font-semibold text-slate-600 hover:bg-white rounded-lg transition-colors tabular-nums"
                             title="Reset text size to 100%"
                         >100%</button>
                         <button
                             type="button"
                             onclick="stepFontSize(5)"
-                            class="px-2 py-1 text-xs font-bold text-slate-700 hover:bg-white hover:text-brand-700 rounded-lg transition-colors"
+                            class="px-2 py-1 min-h-[30px] text-xs font-bold text-slate-700 hover:bg-white hover:text-brand-700 rounded-lg transition-colors"
                             title="Increase text size"
                         >A+</button>
                     </div>
@@ -169,7 +189,7 @@
                         type="button"
                         onclick="toggleLanguage()"
                         id="langToggleBtn"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-colors shadow-2xs"
+                        class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 min-h-[34px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-xl transition-colors shadow-2xs shrink-0"
                     >
                         <i data-lucide="languages" class="w-3.5 h-3.5"></i>
                         <span id="langLabel">EN / 繁中</span>
@@ -178,46 +198,46 @@
                     <!-- Cloud Sync Status Badge -->
                     <span
                         id="cloudSyncBadge"
-                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl shrink-0"
                         title="Cloud sync status"
                     >
                         <i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-400"></i>
-                        <span id="cloudSyncLabel">Connecting...</span>
+                        <span id="cloudSyncLabel" class="hidden xs:inline sm:inline">Connecting...</span>
                     </span>
                 </div>
             </div>
 
             <!-- Full-Width Workspace Switcher: Shopping / Storage / Recipes -->
-            <nav class="mt-3 w-full grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200/80" aria-label="Main workspaces">
+            <nav class="mt-2.5 sm:mt-3 w-full grid grid-cols-3 gap-1 sm:gap-1.5 bg-slate-100 p-1 rounded-2xl border border-slate-200/80" aria-label="Main workspaces">
                 <button
                     type="button"
                     id="tab-shopping"
                     onclick="switchTab('shopping')"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-brand-700 shadow-xs"
+                    class="w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-brand-700 shadow-xs"
                 >
                     <i data-lucide="shopping-cart" class="w-4 h-4 shrink-0"></i>
-                    <span id="navShopping">Shopping</span>
-                    <span id="shoppingBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 text-brand-700 tabular-nums">0</span>
+                    <span id="navShopping" class="truncate">Shopping</span>
+                    <span id="shoppingBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 text-brand-700 tabular-nums shrink-0">0</span>
                 </button>
                 <button
                     type="button"
                     id="tab-storage"
                     onclick="switchTab('storage')"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900"
+                    class="w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900"
                 >
                     <i data-lucide="warehouse" class="w-4 h-4 shrink-0"></i>
-                    <span id="navStorage">Storage</span>
-                    <span id="storageBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums">0</span>
+                    <span id="navStorage" class="truncate">Storage</span>
+                    <span id="storageBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums shrink-0">0</span>
                 </button>
                 <button
                     type="button"
                     id="tab-recipes"
                     onclick="switchTab('recipes')"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900"
+                    class="w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900"
                 >
                     <i data-lucide="chef-hat" class="w-4 h-4 shrink-0"></i>
-                    <span id="navRecipes">Recipes</span>
-                    <span id="recipesBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums">0</span>
+                    <span id="navRecipes" class="truncate">Recipes</span>
+                    <span id="recipesBadgeCount" class="px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums shrink-0">0</span>
                 </button>
             </nav>
         </div>
@@ -321,108 +341,107 @@
             </div>
 
             <!-- Add Custom Shopping Item Form -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs">
                 <h2 id="addShoppingTitle" class="text-base font-extrabold text-slate-900 mb-3">Add Shopping Item</h2>
-                <form onsubmit="addCustomShoppingItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                    <div class="sm:col-span-5">
+                <form onsubmit="addCustomShoppingItem(event)" class="grid grid-cols-12 gap-2.5 items-center">
+                    <div class="col-span-12 sm:col-span-5">
                         <input
                             type="text"
                             id="shopItemName"
                             required
                             placeholder="Item name (e.g. Organic Eggs)..."
-                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+                            class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
                         >
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="col-span-4 sm:col-span-2">
                         <input
                             type="number"
                             id="shopItemQty"
                             min="1"
                             step="1"
                             value="1"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                     </div>
-                    <div class="sm:col-span-3">
+                    <div class="col-span-8 sm:col-span-3">
                         <select
                             id="shopItemShop"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                             <!-- Populated dynamically -->
                         </select>
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="col-span-12 sm:col-span-8">
+                        <input
+                            type="text"
+                            id="shopItemNote"
+                            placeholder="Optional note or unit (e.g. 6-pack, unsalted)..."
+                            class="w-full px-3.5 py-2 sm:py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500"
+                        >
+                    </div>
+                    <div class="col-span-6 sm:col-span-2 flex items-center justify-start">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none py-1">
+                            <input type="checkbox" id="saveAsPresetCheckbox" class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span id="savePresetCheckboxLabel">Save Preset</span>
+                        </label>
+                    </div>
+                    <div class="col-span-6 sm:col-span-2">
                         <button
                             type="submit"
-                            class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shadow-2xs"
+                            class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shadow-2xs"
                         >
                             <i data-lucide="plus" class="w-4 h-4"></i>
                             <span id="addItemBtnLabel">Add</span>
                         </button>
                     </div>
-                    <div class="sm:col-span-8">
-                        <input
-                            type="text"
-                            id="shopItemNote"
-                            placeholder="Optional note or unit (e.g. 6-pack, unsalted)..."
-                            class="w-full px-3.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500"
-                        >
-                    </div>
-                    <div class="sm:col-span-4 flex items-center justify-start sm:justify-end">
-                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
-                            <input type="checkbox" id="saveAsPresetCheckbox" class="w-4 h-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                            <span id="savePresetCheckboxLabel">Save Preset</span>
-                        </label>
-                    </div>
                 </form>
             </div>
 
-            <!-- Active Shopping List (Grouped by Shop) -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Active Shopping List Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
                     <div>
                         <h2 id="shoppingListTitle" class="text-base font-extrabold text-slate-900">Shopping List</h2>
-                        <p id="shoppingListSubtitle" class="text-xs text-slate-500">Check items off as you buy them, or switch their shop anytime</p>
+                        <p id="shoppingListSubtitle" class="text-xs text-slate-500">Click any item name to mark it purchased, or switch its shop anytime</p>
                     </div>
                     <button
                         type="button"
                         id="clearShoppingBtn"
                         onclick="clearAllShoppingItems()"
-                        class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors"
+                        class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition-colors shrink-0"
                     >
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         <span id="clearShoppingLabel">Clear All</span>
                     </button>
                 </div>
-                <div id="shoppingGroupsContainer" class="space-y-4">
+                <div id="shoppingGroupsContainer" class="space-y-3">
                     <!-- Populated dynamically -->
                 </div>
             </div>
 
-            <!-- Purchased Items (Set optional expiry date & storage location before moving to Storage) -->
-            <div id="purchasedSection" class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3.5">
+            <!-- Purchased Items Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 id="purchasedTitle" class="text-base font-extrabold text-slate-900">Purchased Items</h2>
                         <p id="purchasedSubtitle" class="text-xs text-slate-500">Optionally set an expiry date &amp; choose a storage location, then move to Storage</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5">
                         <button
                             type="button"
                             id="moveAllPurchasedBtn"
                             onclick="moveAllPurchasedToStorage()"
-                            class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors shadow-2xs"
+                            class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors"
                         >
-                            <i data-lucide="arrow-right-circle" class="w-3.5 h-3.5"></i>
+                            <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
                             <span id="moveAllPurchasedLabel">Move All to Storage</span>
                         </button>
                         <button
                             type="button"
                             id="clearPurchasedBtn"
                             onclick="clearPurchasedItems()"
-                            class="hidden inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+                            class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
                         >
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                             <span id="clearPurchasedLabel">Clear</span>
                         </button>
                     </div>
@@ -436,45 +455,45 @@
         <!-- ==================== STORAGE VIEW ==================== -->
         <section id="view-storage" class="hidden space-y-5">
             <!-- Add Directly to Storage -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs">
                 <h2 id="addStorageTitle" class="text-base font-extrabold text-slate-900 mb-3">Add Item to Storage</h2>
-                <form onsubmit="addStorageItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
-                    <div class="sm:col-span-4">
+                <form onsubmit="addStorageItem(event)" class="grid grid-cols-12 gap-2.5 items-center">
+                    <div class="col-span-12 sm:col-span-4">
                         <input
                             type="text"
                             id="storageItemName"
                             required
                             placeholder="Item name..."
-                            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                     </div>
-                    <div class="sm:col-span-2">
+                    <div class="col-span-4 sm:col-span-2">
                         <input
                             type="number"
                             id="storageItemQty"
                             min="1"
                             step="1"
                             value="1"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                     </div>
-                    <div class="sm:col-span-3">
+                    <div class="col-span-8 sm:col-span-3">
                         <select
                             id="storageItemLocation"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="w-full px-3 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                             <!-- Populated dynamically -->
                         </select>
                     </div>
-                    <div class="sm:col-span-3 flex items-center gap-1.5">
+                    <div class="col-span-12 sm:col-span-3 flex items-center gap-2">
                         <input
                             type="date"
                             id="storageItemExpiry"
-                            class="flex-1 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
+                            class="flex-1 min-w-0 px-2.5 py-2.5 sm:py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-brand-500"
                         >
                         <button
                             type="submit"
-                            class="inline-flex items-center justify-center gap-1 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shrink-0"
+                            class="inline-flex items-center justify-center gap-1 px-4 py-2.5 sm:py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold rounded-xl transition-colors shrink-0"
                         >
                             <i data-lucide="plus" class="w-4 h-4"></i>
                             <span id="addStorageBtnLabel">Save</span>
@@ -484,8 +503,8 @@
             </div>
 
             <!-- Storage Inventory Card -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
                     <div>
                         <h2 id="storageInventoryTitle" class="text-base font-extrabold text-slate-900">Storage Inventory</h2>
                         <p id="storageInventorySubtitle" class="text-xs text-slate-500">Track quantities, locations, and expiry dates</p>
@@ -493,7 +512,7 @@
                     <button
                         type="button"
                         onclick="openManageLocationsModal()"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors shrink-0"
                     >
                         <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
                         <span id="manageLocationsBtnLabel">Locations</span>
@@ -575,14 +594,14 @@
     </main>
 
     <!-- Reusable Modal Backdrop -->
-    <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-        <div id="modalDialog" class="bg-white rounded-2xl border border-slate-200 w-full max-w-lg p-5 shadow-xl my-auto max-h-[90vh] overflow-y-auto">
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-2xs flex items-end sm:items-center justify-center p-0 sm:p-5 overflow-y-auto">
+        <div id="modalDialog" class="bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 w-full max-w-lg p-4 sm:p-5 shadow-xl sm:my-auto max-h-[88vh] overflow-y-auto">
             <!-- Populated dynamically -->
         </div>
     </div>
 
     <!-- Toast Container -->
-    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1516,13 +1535,13 @@
                 if (viewEl) viewEl.classList.toggle('hidden', !isActive);
                 if (tabBtn) {
                     tabBtn.className = isActive
-                        ? 'w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-brand-700 shadow-xs'
-                        : 'w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+                        ? 'w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-brand-700 shadow-xs'
+                        : 'w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
                 }
                 if (badge) {
                     badge.className = isActive
-                        ? 'px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 text-brand-700 tabular-nums'
-                        : 'px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums';
+                        ? 'px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-brand-100 text-brand-700 tabular-nums shrink-0'
+                        : 'px-1.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-200 text-slate-700 tabular-nums shrink-0';
                 }
             });
             lucide.createIcons();
@@ -2460,7 +2479,7 @@
             container.innerHTML = Array.from(grouped.entries()).map(([shopId, items]) => {
                 const shop = getShopById(shopId);
                 return `
-                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-2">
+                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-2.5 sm:p-3 space-y-2">
                         <div class="flex items-center justify-between px-1">
                             <div class="flex items-center gap-2">
                                 <span class="text-base">${shop.emoji || '🛒'}</span>
@@ -2472,33 +2491,33 @@
                             ${items.map(item => {
                                 const noteText = getItemDisplayNote(item);
                                 return `
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-slate-200/80 px-3 py-2">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-slate-200/80 px-3 py-2.5 sm:py-2">
                                         <button
                                             type="button"
                                             onclick="togglePurchaseItem('${escapeHtml(item.id)}')"
                                             class="text-left min-w-0 flex-1 group rounded-lg py-0.5 transition-colors"
                                             title="${state.lang === 'zh-TW' ? '點按名稱標記為已購' : 'Click item name to mark as purchased'}"
                                         >
-                                            <div class="text-sm font-semibold text-slate-900 group-hover:text-brand-700 truncate transition-colors">${escapeHtml(getItemDisplayName(item))}</div>
+                                            <div class="text-sm font-semibold text-slate-900 group-hover:text-brand-700 break-words sm:truncate transition-colors">${escapeHtml(getItemDisplayName(item))}</div>
                                             ${noteText ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(noteText)}</div>` : ''}
                                         </button>
-                                        <div class="flex items-center justify-between sm:justify-end gap-2">
+                                        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                                             <select
                                                 onchange="changeShoppingItemShop('${escapeHtml(item.id)}', this.value)"
-                                                class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 focus:outline-none focus:border-brand-500 max-w-[140px]"
+                                                class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 sm:py-1 text-slate-700 focus:outline-none focus:border-brand-500 min-w-0 flex-1 sm:flex-initial sm:max-w-[140px]"
                                                 title="${state.lang === 'zh-TW' ? '更改商店' : 'Change shop'}"
                                             >
                                                 ${shops.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === item.shopId ? 'selected' : ''}>${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))}</option>`).join('')}
                                             </select>
-                                            <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg px-1 py-0.5">
-                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', -1)" class="w-6 h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">-</button>
+                                            <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg px-1 py-0.5 shrink-0">
+                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', -1)" class="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">-</button>
                                                 <span class="text-xs font-bold text-slate-900 min-w-[1.25rem] text-center tabular-nums">${item.qty || 1}</span>
-                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', 1)" class="w-6 h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">+</button>
+                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', 1)" class="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">+</button>
                                             </div>
-                                            <button type="button" onclick="openEditShoppingItemModal('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-brand-600 rounded-lg" title="${state.lang === 'zh-TW' ? '編輯項目' : 'Edit item'}">
+                                            <button type="button" onclick="openEditShoppingItemModal('${escapeHtml(item.id)}')" class="p-1.5 sm:p-1 text-slate-400 hover:text-brand-600 rounded-lg shrink-0" title="${state.lang === 'zh-TW' ? '編輯項目' : 'Edit item'}">
                                                 <i data-lucide="pencil" class="w-4 h-4"></i>
                                             </button>
-                                            <button type="button" onclick="deleteShoppingItem('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg" title="${state.lang === 'zh-TW' ? '刪除項目' : 'Delete item'}">
+                                            <button type="button" onclick="deleteShoppingItem('${escapeHtml(item.id)}')" class="p-1.5 sm:p-1 text-slate-400 hover:text-rose-600 rounded-lg shrink-0" title="${state.lang === 'zh-TW' ? '刪除項目' : 'Delete item'}">
                                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                                             </button>
                                         </div>
@@ -2696,39 +2715,43 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-2">
+                        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
                             <!-- Optional Expiry Date Picker + Shortcuts -->
-                            <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1">
+                            <div class="flex items-center justify-between sm:justify-start gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1.5 sm:py-1 w-full sm:w-auto">
                                 <input
                                     type="date"
                                     value="${escapeHtml(expiryVal)}"
                                     onchange="setPurchasedExpiry('${escapeHtml(item.id)}', this.value)"
-                                    class="text-xs text-slate-800 focus:outline-none"
+                                    class="text-xs text-slate-800 focus:outline-none min-w-0 flex-1 sm:flex-initial"
                                 >
-                                <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 3)" class="px-1.5 py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+3d</button>
-                                <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 7)" class="px-1.5 py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+7d</button>
-                                <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 14)" class="px-1.5 py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+14d</button>
-                                ${expiryVal ? `<button type="button" onclick="clearPurchasedExpiry('${escapeHtml(item.id)}')" class="p-0.5 text-slate-400 hover:text-rose-600" title="Clear expiry"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 3)" class="px-2 py-1 sm:px-1.5 sm:py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+3d</button>
+                                    <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 7)" class="px-2 py-1 sm:px-1.5 sm:py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+7d</button>
+                                    <button type="button" onclick="applyPurchasedExpiryOffset('${escapeHtml(item.id)}', 14)" class="px-2 py-1 sm:px-1.5 sm:py-0.5 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md">+14d</button>
+                                    ${expiryVal ? `<button type="button" onclick="clearPurchasedExpiry('${escapeHtml(item.id)}')" class="p-1 sm:p-0.5 text-slate-400 hover:text-rose-600" title="Clear expiry"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                                </div>
                             </div>
 
-                            <!-- Storage Location Selector -->
-                            <select
-                                onchange="setPurchasedStorageLocation('${escapeHtml(item.id)}', this.value)"
-                                class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-slate-800 focus:outline-none focus:border-brand-500"
-                            >
-                                <option value="" ${!locVal ? 'selected' : ''}>${t('selectLocationPlaceholder')}</option>
-                                ${storageLocations.map(l => `<option value="${escapeHtml(l.id)}" ${l.id === locVal ? 'selected' : ''}>${l.emoji || '📦'} ${escapeHtml(getStorageLocationDisplayName(l))}</option>`).join('')}
-                            </select>
+                            <!-- Storage Location Selector & Move Button Row on Mobile -->
+                            <div class="flex items-center gap-2 w-full sm:w-auto">
+                                <select
+                                    onchange="setPurchasedStorageLocation('${escapeHtml(item.id)}', this.value)"
+                                    class="flex-1 sm:flex-initial min-w-0 text-xs font-semibold bg-white border border-slate-200 rounded-xl px-2.5 py-2 sm:py-1.5 text-slate-800 focus:outline-none focus:border-brand-500"
+                                >
+                                    <option value="" ${!locVal ? 'selected' : ''}>${t('selectLocationPlaceholder')}</option>
+                                    ${storageLocations.map(l => `<option value="${escapeHtml(l.id)}" ${l.id === locVal ? 'selected' : ''}>${l.emoji || '📦'} ${escapeHtml(getStorageLocationDisplayName(l))}</option>`).join('')}
+                                </select>
 
-                            <!-- Move to Storage -->
-                            <button
-                                type="button"
-                                onclick="moveSinglePurchasedToStorage('${escapeHtml(item.id)}')"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors"
-                            >
-                                <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
-                                <span>${t('moveToStorageBtn')}</span>
-                            </button>
+                                <!-- Move to Storage -->
+                                <button
+                                    type="button"
+                                    onclick="moveSinglePurchasedToStorage('${escapeHtml(item.id)}')"
+                                    class="inline-flex items-center justify-center gap-1 px-3 py-2 sm:py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition-colors shrink-0"
+                                >
+                                    <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+                                    <span>${t('moveToStorageBtn')}</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -2889,34 +2912,32 @@
 
             container.innerHTML = filtered.map(item => {
                 const loc = getStorageLocationById(item.storage);
+                const locLabel = loc ? `${loc.emoji || '📦'} ${getStorageLocationDisplayName(loc)}` : '';
                 return `
-                    <div class="rounded-2xl border border-slate-200/90 bg-slate-50/60 p-3.5 flex flex-col justify-between gap-2.5">
+                    <div class="rounded-2xl border border-slate-200/90 bg-slate-50/70 p-3.5 flex flex-col justify-between gap-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <div class="text-sm font-bold text-slate-900 truncate">${escapeHtml(getItemDisplayName(item))}</div>
-                                <div class="flex items-center gap-2 flex-wrap mt-1">
-                                    ${loc ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700">${loc.emoji || '📦'} ${escapeHtml(getStorageLocationDisplayName(loc))}</span>` : ''}
-                                    ${item.expiryDate
-                                        ? `<span class="text-xs px-2 py-0.5 rounded-md ${getExpiryBadgeClasses(item.expiryDate)}">${escapeHtml(formatExpiryBadge(item.expiryDate))}</span>`
-                                        : `<span class="text-xs text-slate-400">${t('noExpiryLabel')}</span>`
-                                    }
+                                <h3 class="text-sm font-bold text-slate-900 break-words">${escapeHtml(getItemDisplayName(item))}</h3>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${locLabel ? `<span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200/80 text-slate-700">${escapeHtml(locLabel)}</span>` : ''}
+                                    ${item.expiryDate ? `<span class="text-xs px-2 py-0.5 rounded-md ${getExpiryBadgeClasses(item.expiryDate)}">${escapeHtml(formatExpiryBadge(item.expiryDate))}</span>` : `<span class="text-xs text-slate-400">${t('noExpiryLabel')}</span>`}
                                 </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="openEditStorageItemModal('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-brand-600 rounded-lg">
-                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <button type="button" onclick="openEditStorageItemModal('${escapeHtml(item.id)}')" class="p-1.5 text-slate-400 hover:text-brand-600 rounded-lg" title="${state.lang === 'zh-TW' ? '編輯' : 'Edit'}">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
                                 </button>
-                                <button type="button" onclick="deleteStorageItem('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <button type="button" onclick="deleteStorageItem('${escapeHtml(item.id)}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg" title="${state.lang === 'zh-TW' ? '刪除' : 'Delete'}">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
-                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/60">
-                            <span class="text-xs font-semibold text-slate-500">${state.lang === 'zh-TW' ? '數量' : 'Quantity'}</span>
-                            <div class="inline-flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1 py-0.5">
-                                <button type="button" onclick="updateStorageItemQty('${escapeHtml(item.id)}', -1)" class="w-6 h-6 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-md font-bold text-xs">-</button>
-                                <span class="text-xs font-bold text-slate-900 min-w-[1.5rem] text-center tabular-nums">${item.qty || 1}</span>
-                                <button type="button" onclick="updateStorageItemQty('${escapeHtml(item.id)}', 1)" class="w-6 h-6 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-md font-bold text-xs">+</button>
+
+                        <div class="flex items-center justify-end pt-2 border-t border-slate-200/60">
+                            <div class="inline-flex items-center gap-1 bg-white border border-slate-200/80 rounded-xl px-1.5 py-0.5">
+                                <button type="button" onclick="updateStorageItemQty('${escapeHtml(item.id)}', -1)" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg font-bold text-xs">-</button>
+                                <span class="text-xs font-extrabold text-slate-900 min-w-[1.5rem] text-center tabular-nums">${item.qty || 1}</span>
+                                <button type="button" onclick="updateStorageItemQty('${escapeHtml(item.id)}', 1)" class="w-7 h-7 flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg font-bold text-xs">+</button>
                             </div>
                         </div>
                     </div>
