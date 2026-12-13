@@ -917,18 +917,2005 @@
                 window.__moduleToggleFamilyLanguageInGate();
             }
         };
+
+        // =====================================================================
+        // APPLICATION STATE & UI LOGIC (SUPABASE-ONLY)
+        // =====================================================================
+        const ICON_CHOICES = {
+            preset: [
+                'milk', 'egg', 'croissant', 'apple', 'carrot', 'beef', 'fish', 'coffee',
+                'cup-soda', 'cookie', 'ice-cream-cone', 'candy', 'sandwich', 'soup',
+                'salad', 'pizza', 'utensils', 'wine', 'beer', 'sparkles', 'spray-can',
+                'pill', 'baby', 'dog', 'cat', 'flower-2', 'shopping-bag', 'package'
+            ],
+            shop: [
+                'store', 'shopping-cart', 'shopping-bag', 'building-2', 'warehouse',
+                'truck', 'leaf', 'fish', 'beef', 'croissant', 'pill', 'sparkles'
+            ],
+            category: [
+                'tag', 'milk', 'apple', 'carrot', 'beef', 'fish', 'croissant', 'coffee',
+                'cookie', 'snowflake', 'flame', 'sparkles', 'heart-pulse', 'home', 'package'
+            ],
+            location: [
+                'refrigerator', 'snowflake', 'archive', 'cabinet-filing', 'warehouse',
+                'box', 'package', 'home', 'utensils', 'wine', 'sparkles', 'door-closed'
+            ],
+            recipeCat: [
+                'utensils', 'flame', 'soup', 'salad', 'beef', 'fish', 'egg', 'croissant',
+                'cake-slice', 'coffee', 'leaf', 'clock', 'sparkles', 'heart'
+            ]
+        };
+
+        const DEFAULT_PIN = '0321';
+
+        const state = {
+            lang: 'en',
+            fontScale: 100,
+            activeTab: 'shopping',
+            familyPin: DEFAULT_PIN,
+            shops: [
+                { id: 'shop-supermarket', nameEn: 'Supermarket', nameZh: '超市', icon: 'shopping-cart' },
+                { id: 'shop-market', nameEn: 'Fresh Market', nameZh: '街市', icon: 'leaf' },
+                { id: 'shop-bakery', nameEn: 'Bakery & Cafe', nameZh: '麵包店', icon: 'croissant' },
+                { id: 'shop-pharmacy', nameEn: 'Pharmacy / Home', nameZh: '藥房 / 家品', icon: 'sparkles' }
+            ],
+            presetCategories: [
+                { id: 'pcat-dairy', nameEn: 'Dairy & Eggs', nameZh: '奶類及蛋', icon: 'milk' },
+                { id: 'pcat-produce', nameEn: 'Fruits & Veg', nameZh: '蔬果', icon: 'apple' },
+                { id: 'pcat-meat', nameEn: 'Meat & Seafood', nameZh: '肉類海鮮', icon: 'beef' },
+                { id: 'pcat-pantry', nameEn: 'Pantry & Drinks', nameZh: '糧油飲品', icon: 'coffee' },
+                { id: 'pcat-household', nameEn: 'Household', nameZh: '日用品', icon: 'sparkles' }
+            ],
+            presets: [
+                { id: 'pre-milk', nameEn: 'Fresh Milk', nameZh: '鮮牛奶', shopId: 'shop-supermarket', categoryId: 'pcat-dairy', icon: 'milk', note: '1L' },
+                { id: 'pre-eggs', nameEn: 'Eggs', nameZh: '雞蛋', shopId: 'shop-supermarket', categoryId: 'pcat-dairy', icon: 'egg', note: '12 pcs' },
+                { id: 'pre-bread', nameEn: 'Sourdough Bread', nameZh: '酸種麵包', shopId: 'shop-bakery', categoryId: 'pcat-pantry', icon: 'croissant', note: '' },
+                { id: 'pre-bananas', nameEn: 'Bananas', nameZh: '香蕉', shopId: 'shop-market', categoryId: 'pcat-produce', icon: 'apple', note: '1 bunch' },
+                { id: 'pre-greens', nameEn: 'Choy Sum / Greens', nameZh: '菜心 / 時蔬', shopId: 'shop-market', categoryId: 'pcat-produce', icon: 'carrot', note: '' },
+                { id: 'pre-chicken', nameEn: 'Chicken Breast', nameZh: '雞胸肉', shopId: 'shop-market', categoryId: 'pcat-meat', icon: 'beef', note: '' },
+                { id: 'pre-tissue', nameEn: 'Kitchen Towels', nameZh: '廚房紙', shopId: 'shop-pharmacy', categoryId: 'pcat-household', icon: 'sparkles', note: '' }
+            ],
+            shoppingItems: [],
+            purchasedItems: [],
+            storageLocations: [
+                { id: 'loc-fridge', nameEn: 'Fridge', nameZh: '雪櫃冷藏', icon: 'refrigerator' },
+                { id: 'loc-freezer', nameEn: 'Freezer', nameZh: '冰格急凍', icon: 'snowflake' },
+                { id: 'loc-pantry', nameEn: 'Pantry Cabinet', nameZh: '乾貨櫃', icon: 'archive' },
+                { id: 'loc-counter', nameEn: 'Kitchen Counter', nameZh: '廚房檯面', icon: 'home' }
+            ],
+            storageItems: [],
+            recipeCategories: [
+                { id: 'rcat-quick', nameEn: 'Quick Meals', nameZh: '快手菜', icon: 'clock' },
+                { id: 'rcat-home', nameEn: 'Home Cooking', nameZh: '家常菜', icon: 'utensils' },
+                { id: 'rcat-soup', nameEn: 'Soups & Stews', nameZh: '湯水燉品', icon: 'soup' },
+                { id: 'rcat-breakfast', nameEn: 'Breakfast & Baking', nameZh: '早餐烘焙', icon: 'croissant' }
+            ],
+            recipes: [
+                {
+                    id: 'rec-tomato-egg',
+                    titleEn: 'Tomato & Egg Stir-Fry',
+                    titleZh: '番茄炒蛋',
+                    categoryId: 'rcat-quick',
+                    icon: 'egg',
+                    prepTime: '15 mins',
+                    ingredients: [
+                        { name: 'Eggs', qty: 4, unit: 'pcs', shopId: 'shop-supermarket' },
+                        { name: 'Ripe Tomatoes', qty: 3, unit: 'pcs', shopId: 'shop-market' },
+                        { name: 'Spring Onion', qty: 1, unit: 'stalk', shopId: 'shop-market' }
+                    ],
+                    steps: 'Beat eggs with a pinch of salt and a splash of water.\nCut tomatoes into wedges.\nScramble eggs until softly set, then remove from pan.\nStir-fry tomatoes until juicy, season with sugar and ketchup, then fold eggs back in.'
+                }
+            ]
+        };
+
+        // UI Filter & Collapse State
+        let presetSearchQuery = '';
+        let selectedPresetShop = 'all';
+        let selectedPresetCategory = 'all';
+        let presetSortMode = 'az'; // 'az' | 'recent'
+        let presetCompactMode = true;
+        let presetsCollapsed = false;
+
+        let selectedShoppingShopFilter = 'all';
+        const collapsedShoppingShops = {};
+        const soonExpanded = { tomorrow: true, dayAfter: true };
+
+        let selectedStorageLocation = 'all';
+        let recipeSearchQuery = '';
+        let selectedRecipeCategory = 'all';
+
+        const I18N = {
+            en: {
+                appSubtitle: 'Shopping, Storage & Recipes',
+                familyPin: 'Family PIN',
+                navShopping: 'Shopping',
+                navStorage: 'Storage',
+                navRecipes: 'Recipes',
+                soonTitle: 'Soon to Expire',
+                soonSubtitle: 'Today, Tomorrow & Day After Tomorrow',
+                today: 'Today',
+                tomorrow: 'Tomorrow',
+                dayAfter: 'Day After Tomorrow',
+                noExpiring: 'Nothing expiring',
+                presetsTitle: 'Quick-Pick Presets',
+                presetsSubtitle: 'Tap any item to add it straight to your shopping list',
+                searchPresetsPlaceholder: 'Search presets (English or 中文)...',
+                shops: 'Shops',
+                categories: 'Categories',
+                newPreset: 'New Preset',
+                all: 'All',
+                addShoppingTitle: 'Add Shopping Item',
+                itemNamePlaceholder: 'Item name (e.g. Organic Eggs)...',
+                notePlaceholder: 'Optional note or unit (e.g. 6-pack, unsalted)...',
+                savePreset: 'Save Preset',
+                add: 'Add',
+                shoppingListTitle: 'Shopping List',
+                shoppingListSubtitle: 'Tap item name to mark purchased, or switch its shop anytime',
+                clearAll: 'Clear All',
+                emptyShopping: 'Your shopping list is empty. Tap a preset above or add a custom item!',
+                purchasedTitle: 'Purchased Items',
+                purchasedSubtitle: 'Optionally set an expiry date & choose a storage location, then move to Storage',
+                moveAllToStorage: 'Move All to Storage',
+                clear: 'Clear',
+                emptyPurchased: 'No purchased items waiting to be stored.',
+                moveToStorage: 'To Storage',
+                undo: 'Undo',
+                addStorageTitle: 'Add Item to Storage',
+                save: 'Save',
+                storageInventoryTitle: 'Storage Inventory',
+                storageInventorySubtitle: 'Track quantities, locations, and expiry dates',
+                locations: 'Locations',
+                emptyStorage: 'No items in this storage location yet.',
+                noExpiry: 'No expiry set',
+                expired: 'Expired',
+                expiresToday: 'Expires Today',
+                expiresTomorrow: 'Expires Tomorrow',
+                daysLeft: 'd left',
+                restock: '+ Cart',
+                recipesTitle: 'Recipes',
+                recipesSubtitle: 'Browse, search, duplicate, or create recipes',
+                newRecipe: 'New Recipe',
+                searchRecipesPlaceholder: 'Search recipes or ingredients...',
+                emptyRecipes: 'No matching recipes found.',
+                ingredients: 'Ingredients',
+                steps: 'Steps',
+                addIngredientsToCart: 'Add Missing to Cart',
+                duplicate: 'Duplicate',
+                edit: 'Edit',
+                delete: 'Delete',
+                cancel: 'Cancel',
+                saveChanges: 'Save Changes',
+                gateTitle: 'Family PIN Access',
+                gateSubtitle: 'Enter the family PIN to unlock SmartCart',
+                gatePinLabel: 'Family PIN',
+                gateUnlock: 'Unlock'
+            },
+            'zh-TW': {
+                appSubtitle: '購物清單、家居庫存與食譜',
+                familyPin: '家庭 PIN 碼',
+                navShopping: '購物清單',
+                navStorage: '家居庫存',
+                navRecipes: '家庭食譜',
+                soonTitle: '即將到期提醒',
+                soonSubtitle: '今日、明日及後日到期物品',
+                today: '今日到期',
+                tomorrow: '明日到期',
+                dayAfter: '後日到期',
+                noExpiring: '暫無到期物品',
+                presetsTitle: '常用快選預設',
+                presetsSubtitle: '點擊項目即可直接加入購物清單',
+                searchPresetsPlaceholder: '搜尋預設項目（英文或中文）...',
+                shops: '商店管理',
+                categories: '分類管理',
+                newPreset: '新增預設',
+                all: '全部',
+                addShoppingTitle: '新增購物項目',
+                itemNamePlaceholder: '項目名稱（例如：有機雞蛋）...',
+                notePlaceholder: '備註或單位（例如：6隻裝、無鹽）...',
+                savePreset: '存為預設',
+                add: '加入',
+                shoppingListTitle: '待購清單',
+                shoppingListSubtitle: '點擊名稱標記為已購買，或隨時切換商店',
+                clearAll: '全部清空',
+                emptyShopping: '購物清單目前為空，請點擊上方預設或手動新增！',
+                purchasedTitle: '已購買項目',
+                purchasedSubtitle: '可設定到期日並選擇存放位置，一鍵移入庫存',
+                moveAllToStorage: '全部移入庫存',
+                clear: '清除',
+                emptyPurchased: '暫無待入庫的已購項目。',
+                moveToStorage: '移入庫存',
+                undo: '還原',
+                addStorageTitle: '直接新增庫存',
+                save: '儲存',
+                storageInventoryTitle: '庫存總覽',
+                storageInventorySubtitle: '管理數量、存放位置與有效期限',
+                locations: '位置管理',
+                emptyStorage: '此存放位置目前沒有物品。',
+                noExpiry: '未設到期日',
+                expired: '已過期',
+                expiresToday: '今日到期',
+                expiresTomorrow: '明日到期',
+                daysLeft: '日後到期',
+                restock: '+ 補貨',
+                recipesTitle: '家庭食譜',
+                recipesSubtitle: '瀏覽、搜尋、複製或建立食譜',
+                newRecipe: '新增食譜',
+                searchRecipesPlaceholder: '搜尋食譜名稱或食材...',
+                emptyRecipes: '找不到符合的食譜。',
+                ingredients: '所需食材',
+                steps: '烹調步驟',
+                addIngredientsToCart: '一鍵加入購物清單',
+                duplicate: '複製食譜',
+                edit: '編輯',
+                delete: '刪除',
+                cancel: '取消',
+                saveChanges: '儲存變更',
+                gateTitle: '家庭 PIN 碼驗證',
+                gateSubtitle: '請輸入家庭 PIN 碼以解鎖 SmartCart',
+                gatePinLabel: '家庭 PIN 碼',
+                gateUnlock: '解鎖進入'
+            }
+        };
+
+        function t(key) {
+            return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+        }
+
+        function localizeName(obj) {
+            if (!obj) return '';
+            if (state.lang === 'zh-TW') {
+                return obj.nameZh || obj.titleZh || obj.nameEn || obj.titleEn || obj.name || '';
+            }
+            return obj.nameEn || obj.titleEn || obj.nameZh || obj.titleZh || obj.name || '';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function uid(prefix = 'id') {
+            return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast-enter pointer-events-auto bg-slate-900 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-lg border border-slate-700/80 max-w-sm';
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 2600);
+        }
+
+        // =====================================================================
+        // CLOUD STATE SERIALIZATION & HYDRATION
+        // =====================================================================
+        function serializeStateForCloud() {
+            return {
+                familyPin: state.familyPin,
+                shops: state.shops,
+                presetCategories: state.presetCategories,
+                presets: state.presets,
+                shoppingItems: state.shoppingItems,
+                purchasedItems: state.purchasedItems,
+                storageLocations: state.storageLocations,
+                storageItems: state.storageItems,
+                recipeCategories: state.recipeCategories,
+                recipes: state.recipes
+            };
+        }
+
+        function applyRemoteState(data) {
+            if (!data || typeof data !== 'object') return;
+            if (data.familyPin) state.familyPin = String(data.familyPin);
+            if (Array.isArray(data.shops) && data.shops.length) state.shops = data.shops;
+            if (Array.isArray(data.presetCategories) && data.presetCategories.length) state.presetCategories = data.presetCategories;
+            if (Array.isArray(data.presets)) state.presets = data.presets;
+            if (Array.isArray(data.shoppingItems)) state.shoppingItems = data.shoppingItems;
+            if (Array.isArray(data.purchasedItems)) state.purchasedItems = data.purchasedItems;
+            if (Array.isArray(data.storageLocations) && data.storageLocations.length) state.storageLocations = data.storageLocations;
+            if (Array.isArray(data.storageItems)) state.storageItems = data.storageItems;
+            if (Array.isArray(data.recipeCategories) && data.recipeCategories.length) state.recipeCategories = data.recipeCategories;
+            if (Array.isArray(data.recipes)) state.recipes = data.recipes;
+
+            try {
+                const serialized = JSON.stringify(serializeStateForCloud());
+                lastSavedJson = serialized;
+                localStorage.setItem(LOCAL_CACHE_KEY, serialized);
+            } catch (_) {}
+
+            renderAll();
+        }
+
+        function loadLocalCacheOnBoot() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    applyRemoteState(parsed);
+                }
+            } catch (_) {}
+        }
+
+        function persistAndRender() {
+            renderAll();
+            saveStateToCloud();
+        }
+
+        // =====================================================================
+        // FAMILY PIN GATE & HEADER CONTROLS
+        // =====================================================================
+        window.__moduleSubmitFamilySignIn = function(event) {
+            if (event) event.preventDefault();
+            const inputEl = document.getElementById('gatePinInput');
+            const errEl = document.getElementById('gateErrorMsg');
+            const entered = inputEl ? inputEl.value.trim() : '';
+            if (entered === String(state.familyPin || DEFAULT_PIN)) {
+                try { sessionStorage.setItem(PIN_UNLOCK_STORAGE_KEY, '1'); } catch (_) {}
+                document.getElementById('familyAccessGate')?.classList.add('hidden');
+                errEl?.classList.add('hidden');
+                if (inputEl) inputEl.value = '';
+                showToast(state.lang === 'zh-TW' ? '已解鎖家庭工作區' : 'Family workspace unlocked');
+            } else if (errEl) {
+                errEl.textContent = state.lang === 'zh-TW' ? 'PIN 碼不正確，請重試。' : 'Incorrect PIN. Please try again.';
+                errEl.classList.remove('hidden');
+                inputEl?.focus();
+                inputEl?.select();
+            }
+        };
+
+        window.__moduleToggleFamilyLanguageInGate = function() {
+            toggleLanguage();
+        };
+
+        function checkInitialGateState() {
+            try {
+                if (sessionStorage.getItem(PIN_UNLOCK_STORAGE_KEY) === '1') {
+                    document.getElementById('familyAccessGate')?.classList.add('hidden');
+                }
+            } catch (_) {}
+        }
+
+        function lockFamilyAccess() {
+            try { sessionStorage.removeItem(PIN_UNLOCK_STORAGE_KEY); } catch (_) {}
+            const gate = document.getElementById('familyAccessGate');
+            const inputEl = document.getElementById('gatePinInput');
+            if (gate) gate.classList.remove('hidden');
+            if (inputEl) {
+                inputEl.value = '';
+                setTimeout(() => inputEl.focus(), 50);
+            }
+        }
+
+        function openFamilyAccessModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${isZh ? '家庭 PIN 碼設定' : 'Family PIN Settings'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <p class="text-xs text-slate-500">${isZh ? '所有家庭成員共用此 PIN 碼以存取雲端同步資料。' : 'All family members share this PIN to access the synced workspace.'}</p>
+                    <form onsubmit="saveNewFamilyPin(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '目前 / 新 PIN 碼（4–12 位數字）' : 'Current / New PIN (4–12 digits)'}</label>
+                            <input type="text" id="newFamilyPinInput" inputmode="numeric" maxlength="12" required value="${escapeHtml(state.familyPin)}" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold tracking-widest">
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                            <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('saveChanges')}</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function saveNewFamilyPin(event) {
+            event.preventDefault();
+            const val = document.getElementById('newFamilyPinInput')?.value.trim();
+            if (!val || val.length < 4) {
+                showToast(state.lang === 'zh-TW' ? 'PIN 碼至少需要 4 位數字' : 'PIN must be at least 4 characters');
+                return;
+            }
+            state.familyPin = val;
+            closeModal();
+            persistAndRender();
+            showToast(state.lang === 'zh-TW' ? '已更新家庭 PIN 碼' : 'Family PIN updated');
+        }
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'en' ? 'zh-TW' : 'en';
+            updateCloudStatusBadge(cloudReady ? 'synced' : (isInitializingCloud ? 'connecting' : 'offline'));
+            renderAll();
+        }
+
+        function stepFontSize(delta) {
+            state.fontScale = Math.min(130, Math.max(85, state.fontScale + delta));
+            document.documentElement.style.fontSize = `${(16 * state.fontScale) / 100}px`;
+            const lbl = document.getElementById('fontSizeLabel');
+            if (lbl) lbl.textContent = `${state.fontScale}%`;
+        }
+
+        function resetFontSize() {
+            state.fontScale = 100;
+            document.documentElement.style.fontSize = '16px';
+            const lbl = document.getElementById('fontSizeLabel');
+            if (lbl) lbl.textContent = '100%';
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['shopping', 'storage', 'recipes'].forEach((name) => {
+                const view = document.getElementById(`view-${name}`);
+                const btn = document.getElementById(`tab-${name}`);
+                if (view) view.classList.toggle('hidden', name !== tab);
+                if (btn) {
+                    if (name === tab) {
+                        btn.className = 'w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all bg-white text-brand-700 shadow-xs';
+                    } else {
+                        btn.className = 'w-full flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-1.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-slate-900';
+                    }
+                }
+            });
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // =====================================================================
+        // MODAL HELPERS & ICON PICKER
+        // =====================================================================
+        function openModal(html) {
+            const backdrop = document.getElementById('modalBackdrop');
+            const dialog = document.getElementById('modalDialog');
+            if (!backdrop || !dialog) return;
+            dialog.innerHTML = html;
+            backdrop.classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modalBackdrop');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        document.getElementById('modalBackdrop')?.addEventListener('click', (e) => {
+            if (e.target.id === 'modalBackdrop') closeModal();
+        });
+
+        function renderIconPicker(inputId, iconList, selectedIcon) {
+            const current = selectedIcon || iconList[0];
+            return `
+                <div>
+                    <input type="hidden" id="${inputId}" value="${escapeHtml(current)}">
+                    <div class="grid grid-cols-7 sm:grid-cols-8 gap-1.5 p-2 bg-slate-50 border border-slate-200 rounded-xl max-h-36 overflow-y-auto">
+                        ${iconList.map((ic) => {
+                            const active = ic === current;
+                            return `
+                                <button
+                                    type="button"
+                                    data-icon-picker="${inputId}"
+                                    data-icon-val="${ic}"
+                                    onclick="selectPickerIcon('${inputId}', '${ic}')"
+                                    class="h-9 rounded-lg flex items-center justify-center border transition-all ${active ? 'bg-brand-600 text-white border-brand-600 shadow-2xs' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-400'}"
+                                >
+                                    <i data-lucide="${ic}" class="w-4 h-4"></i>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectPickerIcon(inputId, iconName) {
+            const hidden = document.getElementById(inputId);
+            if (hidden) hidden.value = iconName;
+            document.querySelectorAll(`[data-icon-picker="${inputId}"]`).forEach((btn) => {
+                const isSelected = btn.getAttribute('data-icon-val') === iconName;
+                btn.className = isSelected
+                    ? 'h-9 rounded-lg flex items-center justify-center border transition-all bg-brand-600 text-white border-brand-600 shadow-2xs'
+                    : 'h-9 rounded-lg flex items-center justify-center border transition-all bg-white text-slate-600 border-slate-200 hover:border-brand-400';
+            });
+        }
+
+        // =====================================================================
+        // SOON TO EXPIRE STRIP
+        // =====================================================================
+        function getDayOffsetFromToday(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3) return null;
+            const target = new Date(parts[0], parts[1] - 1, parts[2]);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            return Math.round((target - today) / 86400000);
+        }
+
+        function renderSoonToExpire() {
+            const grid = document.getElementById('soonToExpireGrid');
+            if (!grid) return;
+
+            const buckets = [
+                { key: 'today', offset: 0, label: t('today'), badgeClass: 'bg-rose-600 text-white', cardClass: 'bg-white/95 border-rose-300' },
+                { key: 'tomorrow', offset: 1, label: t('tomorrow'), badgeClass: 'bg-amber-500 text-white', cardClass: 'bg-white/90 border-amber-200' },
+                { key: 'dayAfter', offset: 2, label: t('dayAfter'), badgeClass: 'bg-orange-500 text-white', cardClass: 'bg-white/85 border-orange-200' }
+            ];
+
+            grid.innerHTML = buckets.map((b) => {
+                const matches = state.storageItems.filter((item) => {
+                    const diff = getDayOffsetFromToday(item.expiryDate);
+                    return b.offset === 0 ? (diff !== null && diff <= 0) : diff === b.offset;
+                });
+
+                const itemsHtml = matches.length === 0
+                    ? `<p class="text-xs text-slate-400 italic py-1">${t('noExpiring')}</p>`
+                    : `<div class="flex flex-wrap gap-1.5 pt-1">
+                        ${matches.map((item) => {
+                            const loc = state.storageLocations.find((l) => l.id === item.locationId);
+                            const diff = getDayOffsetFromToday(item.expiryDate);
+                            const isOverdue = diff !== null && diff < 0;
+                            return `
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${isOverdue ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-50 text-slate-800 border border-amber-200/80'}">
+                                    <span>${escapeHtml(item.name)}</span>
+                                    <span class="text-[11px] font-semibold text-slate-500">×${item.qty}</span>
+                                    ${loc ? `<span class="text-[10px] text-amber-800/80">(${escapeHtml(localizeName(loc))})</span>` : ''}
+                                </span>
+                            `;
+                        }).join('')}
+                    </div>`;
+
+                return `
+                    <div class="rounded-xl border p-3 ${b.cardClass}">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-extrabold text-slate-900">${b.label}</span>
+                            <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full ${b.badgeClass} tabular-nums">${matches.length}</span>
+                        </div>
+                        ${itemsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // QUICK-PICK PRESETS SECTION
+        // =====================================================================
+        function togglePresetSortMode() {
+            presetSortMode = presetSortMode === 'az' ? 'recent' : 'az';
+            renderPresetsSection();
+        }
+
+        function togglePresetCompactMode() {
+            presetCompactMode = !presetCompactMode;
+            renderPresetsSection();
+        }
+
+        function togglePresetsCollapse() {
+            presetsCollapsed = !presetsCollapsed;
+            const body = document.getElementById('presetsCollapsibleBody');
+            const btn = document.getElementById('presetsCollapseBtn');
+            if (body) body.classList.toggle('hidden', presetsCollapsed);
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="${presetsCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>`;
+                if (window.lucide) window.lucide.createIcons();
+            }
+        }
+
+        function handlePresetSearch(val) {
+            presetSearchQuery = val;
+            document.getElementById('clearPresetSearchBtn')?.classList.toggle('hidden', !val);
+            renderPresetsSection();
+        }
+
+        function clearPresetSearch() {
+            presetSearchQuery = '';
+            const input = document.getElementById('presetSearchInput');
+            if (input) input.value = '';
+            document.getElementById('clearPresetSearchBtn')?.classList.add('hidden');
+            renderPresetsSection();
+        }
+
+        function renderPresetsSection() {
+            const isZh = state.lang === 'zh-TW';
+            const sortLbl = document.getElementById('presetSortBtnLabel');
+            if (sortLbl) sortLbl.textContent = presetSortMode === 'az' ? (isZh ? '筆劃 / A–Z' : 'A–Z') : (isZh ? '最新' : 'Recent');
+
+            const compactLbl = document.getElementById('presetCompactBtnLabel');
+            if (compactLbl) compactLbl.textContent = presetCompactMode ? (isZh ? '精簡' : 'Compact') : (isZh ? '詳細' : 'Cards');
+
+            // Shop pills
+            const shopPillsEl = document.getElementById('presetShopPills');
+            if (shopPillsEl) {
+                const allActive = selectedPresetShop === 'all';
+                let html = `
+                    <button type="button" onclick="selectedPresetShop='all'; renderPresetsSection();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors ${allActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        <span>${t('all')}</span>
+                        <span class="text-[10px] opacity-75">(${state.presets.length})</span>
+                    </button>
+                `;
+                html += state.shops.map((shop) => {
+                    const count = state.presets.filter((p) => p.shopId === shop.id).length;
+                    const active = selectedPresetShop === shop.id;
+                    return `
+                        <button type="button" onclick="selectedPresetShop='${shop.id}'; renderPresetsSection();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            <i data-lucide="${shop.icon || 'store'}" class="w-3.5 h-3.5"></i>
+                            <span>${escapeHtml(localizeName(shop))}</span>
+                            <span class="text-[10px] opacity-80">(${count})</span>
+                        </button>
+                    `;
+                }).join('');
+                shopPillsEl.innerHTML = html;
+            }
+
+            // Category pills
+            const catPillsEl = document.getElementById('presetCategoryPills');
+            if (catPillsEl) {
+                const allActive = selectedPresetCategory === 'all';
+                let html = `
+                    <button type="button" onclick="selectedPresetCategory='all'; renderPresetsSection();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-colors ${allActive ? 'bg-brand-100 text-brand-800 border border-brand-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/70'}">
+                        <span>${t('all')}</span>
+                    </button>
+                `;
+                html += state.presetCategories.map((cat) => {
+                    const active = selectedPresetCategory === cat.id;
+                    return `
+                        <button type="button" onclick="selectedPresetCategory='${cat.id}'; renderPresetsSection();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 transition-colors ${active ? 'bg-brand-100 text-brand-800 border border-brand-300' : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200/70'}">
+                            <i data-lucide="${cat.icon || 'tag'}" class="w-3 h-3"></i>
+                            <span>${escapeHtml(localizeName(cat))}</span>
+                        </button>
+                    `;
+                }).join('');
+                catPillsEl.innerHTML = html;
+            }
+
+            // Filter & sort presets
+            const q = presetSearchQuery.trim().toLowerCase();
+            let filtered = state.presets.filter((p) => {
+                if (selectedPresetShop !== 'all' && p.shopId !== selectedPresetShop) return false;
+                if (selectedPresetCategory !== 'all' && p.categoryId !== selectedPresetCategory) return false;
+                if (q) {
+                    const hay = `${p.nameEn || ''} ${p.nameZh || ''} ${p.note || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (presetSortMode === 'az') {
+                filtered = [...filtered].sort((a, b) => localizeName(a).localeCompare(localizeName(b), state.lang === 'zh-TW' ? 'zh-Hant' : 'en'));
+            }
+
+            const gridEl = document.getElementById('presetsGrid');
+            if (!gridEl) return;
+
+            if (filtered.length === 0) {
+                gridEl.className = 'py-6 text-center text-xs text-slate-400';
+                gridEl.innerHTML = isZh ? '找不到相符的預設項目' : 'No matching presets found';
+                return;
+            }
+
+            if (presetCompactMode) {
+                gridEl.className = 'flex flex-wrap gap-1.5';
+                gridEl.innerHTML = filtered.map((preset) => {
+                    const inCart = state.shoppingItems.find((i) => i.presetId === preset.id);
+                    return `
+                        <div class="group inline-flex items-center rounded-xl border ${inCart ? 'bg-brand-50 border-brand-300 text-brand-900' : 'bg-slate-50 hover:bg-brand-50/70 border-slate-200 hover:border-brand-300 text-slate-800'} transition-all overflow-hidden">
+                            <button
+                                type="button"
+                                onclick="addPresetToShopping('${preset.id}')"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-left"
+                            >
+                                <i data-lucide="${preset.icon || 'package'}" class="w-3.5 h-3.5 text-brand-600 shrink-0"></i>
+                                <span>${escapeHtml(localizeName(preset))}</span>
+                                ${inCart ? `<span class="px-1.5 py-0.2 bg-brand-600 text-white text-[10px] rounded-full tabular-nums">×${inCart.qty}</span>` : ''}
+                            </button>
+                            <button
+                                type="button"
+                                onclick="openEditPresetModal('${preset.id}')"
+                                class="px-1.5 py-1.5 text-slate-400 hover:text-slate-700 border-l border-slate-200/70"
+                                title="${t('edit')}"
+                            >
+                                <i data-lucide="pencil" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                gridEl.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2';
+                gridEl.innerHTML = filtered.map((preset) => {
+                    const shop = state.shops.find((s) => s.id === preset.shopId);
+                    const inCart = state.shoppingItems.find((i) => i.presetId === preset.id);
+                    return `
+                        <div class="relative rounded-xl border ${inCart ? 'bg-brand-50/80 border-brand-300' : 'bg-slate-50 hover:bg-white border-slate-200 hover:border-brand-300'} p-2.5 transition-all flex flex-col justify-between gap-1.5">
+                            <div class="flex items-start justify-between gap-1">
+                                <button type="button" onclick="addPresetToShopping('${preset.id}')" class="flex items-center gap-1.5 text-left min-w-0 flex-1">
+                                    <span class="w-7 h-7 rounded-lg bg-white border border-slate-200/80 text-brand-600 flex items-center justify-center shrink-0">
+                                        <i data-lucide="${preset.icon || 'package'}" class="w-3.5 h-3.5"></i>
+                                    </span>
+                                    <span class="text-xs font-bold text-slate-900 leading-tight line-clamp-2">${escapeHtml(localizeName(preset))}</span>
+                                </button>
+                                <button type="button" onclick="openEditPresetModal('${preset.id}')" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg shrink-0">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                <span class="truncate">${shop ? escapeHtml(localizeName(shop)) : ''}</span>
+                                ${inCart ? `<span class="px-1.5 py-0.5 bg-brand-600 text-white font-bold rounded-full tabular-nums">×${inCart.qty}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function addPresetToShopping(presetId) {
+            const preset = state.presets.find((p) => p.id === presetId);
+            if (!preset) return;
+            const existing = state.shoppingItems.find((i) => i.presetId === preset.id && i.shopId === preset.shopId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                state.shoppingItems.unshift({
+                    id: uid('shopitem'),
+                    presetId: preset.id,
+                    name: localizeName(preset),
+                    nameEn: preset.nameEn,
+                    nameZh: preset.nameZh,
+                    qty: 1,
+                    shopId: preset.shopId || (state.shops[0] && state.shops[0].id) || '',
+                    note: preset.note || ''
+                });
+            }
+            persistAndRender();
+            showToast(`${state.lang === 'zh-TW' ? '已加入：' : 'Added: '}${localizeName(preset)}`);
+        }
+
+        function openNewPresetModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${t('newPreset')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="savePresetModal(event)" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '英文名稱' : 'English Name'}</label>
+                                <input type="text" id="presetModalNameEn" required placeholder="e.g. Soy Milk" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '中文名稱（選填）' : 'Chinese Name (Optional)'}</label>
+                                <input type="text" id="presetModalNameZh" placeholder="例如：豆漿" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '預設商店' : 'Default Shop'}</label>
+                                <select id="presetModalShop" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.shops.map((s) => `<option value="${s.id}">${escapeHtml(localizeName(s))}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '分類' : 'Category'}</label>
+                                <select id="presetModalCat" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.presetCategories.map((c) => `<option value="${c.id}">${escapeHtml(localizeName(c))}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '預設數量 / 備註' : 'Default Note / Unit'}</label>
+                            <input type="text" id="presetModalNote" placeholder="e.g. 1L, unsweetened" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '選擇圖示' : 'Choose Icon'}</label>
+                            ${renderIconPicker('presetModalIcon', ICON_CHOICES.preset, 'package')}
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                            <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('save')}</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function openEditPresetModal(presetId) {
+            const preset = state.presets.find((p) => p.id === presetId);
+            if (!preset) return;
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${isZh ? '編輯預設項目' : 'Edit Preset'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="savePresetModal(event, '${preset.id}')" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '英文名稱' : 'English Name'}</label>
+                                <input type="text" id="presetModalNameEn" required value="${escapeHtml(preset.nameEn || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '中文名稱' : 'Chinese Name'}</label>
+                                <input type="text" id="presetModalNameZh" value="${escapeHtml(preset.nameZh || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '預設商店' : 'Default Shop'}</label>
+                                <select id="presetModalShop" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.shops.map((s) => `<option value="${s.id}" ${s.id === preset.shopId ? 'selected' : ''}>${escapeHtml(localizeName(s))}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '分類' : 'Category'}</label>
+                                <select id="presetModalCat" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.presetCategories.map((c) => `<option value="${c.id}" ${c.id === preset.categoryId ? 'selected' : ''}>${escapeHtml(localizeName(c))}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '預設備註' : 'Default Note'}</label>
+                            <input type="text" id="presetModalNote" value="${escapeHtml(preset.note || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '選擇圖示' : 'Choose Icon'}</label>
+                            ${renderIconPicker('presetModalIcon', ICON_CHOICES.preset, preset.icon || 'package')}
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2">
+                            <button type="button" onclick="deletePreset('${preset.id}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl">${t('delete')}</button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                                <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('saveChanges')}</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function savePresetModal(event, presetId = null) {
+            event.preventDefault();
+            const nameEn = document.getElementById('presetModalNameEn').value.trim();
+            const nameZh = document.getElementById('presetModalNameZh').value.trim();
+            const shopId = document.getElementById('presetModalShop').value;
+            const categoryId = document.getElementById('presetModalCat').value;
+            const note = document.getElementById('presetModalNote').value.trim();
+            const icon = document.getElementById('presetModalIcon').value;
+
+            if (presetId) {
+                const idx = state.presets.findIndex((p) => p.id === presetId);
+                if (idx !== -1) {
+                    state.presets[idx] = { ...state.presets[idx], nameEn, nameZh, shopId, categoryId, note, icon };
+                }
+            } else {
+                state.presets.unshift({ id: uid('pre'), nameEn, nameZh, shopId, categoryId, note, icon });
+            }
+            closeModal();
+            persistAndRender();
+        }
+
+        function deletePreset(presetId) {
+            state.presets = state.presets.filter((p) => p.id !== presetId);
+            closeModal();
+            persistAndRender();
+        }
+
+        // Manage Shops & Categories Modals
+        function openManageShopsModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${t('shops')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-2 max-h-56 overflow-y-auto">
+                        ${state.shops.map((s) => `
+                            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="${s.icon || 'store'}" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(s.nameEn)} ${s.nameZh ? `/ ${escapeHtml(s.nameZh)}` : ''}</span>
+                                </div>
+                                ${state.shops.length > 1 ? `<button type="button" onclick="deleteShop('${s.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form onsubmit="addNewShop(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="newShopEn" required placeholder="${isZh ? '英文店名' : 'Shop name (EN)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <input type="text" id="newShopZh" placeholder="${isZh ? '中文店名' : 'Shop name (中文)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        ${renderIconPicker('newShopIcon', ICON_CHOICES.shop, 'store')}
+                        <button type="submit" class="w-full py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">${isZh ? '新增商店' : 'Add Shop'}</button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function addNewShop(event) {
+            event.preventDefault();
+            const nameEn = document.getElementById('newShopEn').value.trim();
+            const nameZh = document.getElementById('newShopZh').value.trim();
+            const icon = document.getElementById('newShopIcon').value;
+            state.shops.push({ id: uid('shop'), nameEn, nameZh, icon });
+            persistAndRender();
+            openManageShopsModal();
+        }
+
+        function deleteShop(shopId) {
+            if (state.shops.length <= 1) return;
+            const fallbackId = state.shops.find((s) => s.id !== shopId).id;
+            state.shops = state.shops.filter((s) => s.id !== shopId);
+            state.presets.forEach((p) => { if (p.shopId === shopId) p.shopId = fallbackId; });
+            state.shoppingItems.forEach((i) => { if (i.shopId === shopId) i.shopId = fallbackId; });
+            persistAndRender();
+            openManageShopsModal();
+        }
+
+        function openManagePresetCategoriesModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${t('categories')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-2 max-h-56 overflow-y-auto">
+                        ${state.presetCategories.map((c) => `
+                            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="${c.icon || 'tag'}" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(c.nameEn)} ${c.nameZh ? `/ ${escapeHtml(c.nameZh)}` : ''}</span>
+                                </div>
+                                ${state.presetCategories.length > 1 ? `<button type="button" onclick="deletePresetCategory('${c.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form onsubmit="addNewPresetCategory(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="newPcatEn" required placeholder="${isZh ? '英文分類' : 'Category (EN)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <input type="text" id="newPcatZh" placeholder="${isZh ? '中文分類' : 'Category (中文)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        ${renderIconPicker('newPcatIcon', ICON_CHOICES.category, 'tag')}
+                        <button type="submit" class="w-full py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">${isZh ? '新增分類' : 'Add Category'}</button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function addNewPresetCategory(event) {
+            event.preventDefault();
+            const nameEn = document.getElementById('newPcatEn').value.trim();
+            const nameZh = document.getElementById('newPcatZh').value.trim();
+            const icon = document.getElementById('newPcatIcon').value;
+            state.presetCategories.push({ id: uid('pcat'), nameEn, nameZh, icon });
+            persistAndRender();
+            openManagePresetCategoriesModal();
+        }
+
+        function deletePresetCategory(catId) {
+            if (state.presetCategories.length <= 1) return;
+            const fallbackId = state.presetCategories.find((c) => c.id !== catId).id;
+            state.presetCategories = state.presetCategories.filter((c) => c.id !== catId);
+            state.presets.forEach((p) => { if (p.categoryId === catId) p.categoryId = fallbackId; });
+            persistAndRender();
+            openManagePresetCategoriesModal();
+        }
+
+        // =====================================================================
+        // SHOPPING LIST & PURCHASED ITEMS
+        // =====================================================================
+        function addCustomShoppingItem(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('shopItemName');
+            const qtyInput = document.getElementById('shopItemQty');
+            const shopSelect = document.getElementById('shopItemShop');
+            const noteInput = document.getElementById('shopItemNote');
+            const savePresetChk = document.getElementById('saveAsPresetCheckbox');
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+            const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            const shopId = shopSelect.value || (state.shops[0] && state.shops[0].id) || '';
+            const note = noteInput.value.trim();
+
+            let presetId = null;
+            if (savePresetChk && savePresetChk.checked) {
+                presetId = uid('pre');
+                state.presets.unshift({
+                    id: presetId,
+                    nameEn: name,
+                    nameZh: '',
+                    shopId,
+                    categoryId: (state.presetCategories[0] && state.presetCategories[0].id) || '',
+                    icon: 'package',
+                    note
+                });
+            }
+
+            state.shoppingItems.unshift({
+                id: uid('shopitem'),
+                presetId,
+                name,
+                qty,
+                shopId,
+                note
+            });
+
+            nameInput.value = '';
+            qtyInput.value = '1';
+            noteInput.value = '';
+            if (savePresetChk) savePresetChk.checked = false;
+
+            persistAndRender();
+        }
+
+        function updateShoppingItemQty(itemId, delta) {
+            const item = state.shoppingItems.find((i) => i.id === itemId);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                state.shoppingItems = state.shoppingItems.filter((i) => i.id !== itemId);
+            }
+            persistAndRender();
+        }
+
+        function changeShoppingItemShop(itemId, newShopId) {
+            const item = state.shoppingItems.find((i) => i.id === itemId);
+            if (!item) return;
+            item.shopId = newShopId;
+            persistAndRender();
+        }
+
+        function deleteShoppingItem(itemId) {
+            state.shoppingItems = state.shoppingItems.filter((i) => i.id !== itemId);
+            persistAndRender();
+        }
+
+        function clearAllShoppingItems() {
+            state.shoppingItems = [];
+            persistAndRender();
+        }
+
+        function markShoppingItemPurchased(itemId) {
+            const idx = state.shoppingItems.findIndex((i) => i.id === itemId);
+            if (idx === -1) return;
+            const [item] = state.shoppingItems.splice(idx, 1);
+            state.purchasedItems.unshift({
+                id: uid('purch'),
+                name: item.name,
+                qty: item.qty,
+                shopId: item.shopId,
+                note: item.note || '',
+                locationId: (state.storageLocations[0] && state.storageLocations[0].id) || '',
+                expiryDate: ''
+            });
+            persistAndRender();
+        }
+
+        function openEditShoppingItemModal(itemId) {
+            const item = state.shoppingItems.find((i) => i.id === itemId);
+            if (!item) return;
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${isZh ? '編輯購物項目' : 'Edit Shopping Item'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="saveEditedShoppingItem(event, '${item.id}')" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '名稱' : 'Name'}</label>
+                            <input type="text" id="editShopItemName" required value="${escapeHtml(item.name)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '數量' : 'Quantity'}</label>
+                                <input type="number" id="editShopItemQty" min="1" value="${item.qty}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '商店' : 'Shop'}</label>
+                                <select id="editShopItemShop" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.shops.map((s) => `<option value="${s.id}" ${s.id === item.shopId ? 'selected' : ''}>${escapeHtml(localizeName(s))}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '備註' : 'Note'}</label>
+                            <input type="text" id="editShopItemNote" value="${escapeHtml(item.note || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                            <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('saveChanges')}</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function saveEditedShoppingItem(event, itemId) {
+            event.preventDefault();
+            const item = state.shoppingItems.find((i) => i.id === itemId);
+            if (!item) return;
+            item.name = document.getElementById('editShopItemName').value.trim();
+            item.qty = Math.max(1, parseInt(document.getElementById('editShopItemQty').value, 10) || 1);
+            item.shopId = document.getElementById('editShopItemShop').value;
+            item.note = document.getElementById('editShopItemNote').value.trim();
+            closeModal();
+            persistAndRender();
+        }
+
+        function renderShoppingSection() {
+            const shopSelect = document.getElementById('shopItemShop');
+            if (shopSelect) {
+                const prev = shopSelect.value;
+                shopSelect.innerHTML = state.shops.map((s) => `<option value="${s.id}">${escapeHtml(localizeName(s))}</option>`).join('');
+                if (prev && state.shops.some((s) => s.id === prev)) shopSelect.value = prev;
+            }
+
+            const clearBtn = document.getElementById('clearShoppingBtn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', state.shoppingItems.length === 0);
+
+            // Shop filter pills
+            const filterPills = document.getElementById('shoppingShopFilterPills');
+            if (filterPills) {
+                const activeShopIds = new Set(state.shoppingItems.map((i) => i.shopId));
+                let pillsHtml = `
+                    <button type="button" onclick="selectedShoppingShopFilter='all'; renderShoppingSection();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${selectedShoppingShopFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                        <span>${t('all')} (${state.shoppingItems.length})</span>
+                    </button>
+                `;
+                pillsHtml += state.shops.filter((s) => activeShopIds.has(s.id)).map((s) => {
+                    const cnt = state.shoppingItems.filter((i) => i.shopId === s.id).length;
+                    const active = selectedShoppingShopFilter === s.id;
+                    return `
+                        <button type="button" onclick="selectedShoppingShopFilter='${s.id}'; renderShoppingSection();" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                            <span>${escapeHtml(localizeName(s))} (${cnt})</span>
+                        </button>
+                    `;
+                }).join('');
+                filterPills.innerHTML = pillsHtml;
+            }
+
+            const container = document.getElementById('shoppingGroupsContainer');
+            if (!container) return;
+
+            const itemsToShow = selectedShoppingShopFilter === 'all'
+                ? state.shoppingItems
+                : state.shoppingItems.filter((i) => i.shopId === selectedShoppingShopFilter);
+
+            if (itemsToShow.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">${t('emptyShopping')}</p>`;
+                return;
+            }
+
+            const groups = [];
+            state.shops.forEach((shop) => {
+                const groupItems = itemsToShow.filter((i) => i.shopId === shop.id);
+                if (groupItems.length > 0) groups.push({ shop, items: groupItems });
+            });
+            const unassigned = itemsToShow.filter((i) => !state.shops.some((s) => s.id === i.shopId));
+            if (unassigned.length > 0) {
+                groups.push({ shop: { id: 'other', nameEn: 'Other', nameZh: '其他', icon: 'shopping-bag' }, items: unassigned });
+            }
+
+            container.innerHTML = groups.map(({ shop, items }) => {
+                const collapsed = !!collapsedShoppingShops[shop.id];
+                return `
+                    <div class="rounded-xl border border-slate-200/90 overflow-hidden">
+                        <button type="button" onclick="collapsedShoppingShops['${shop.id}']=!collapsedShoppingShops['${shop.id}']; renderShoppingSection();" class="w-full flex items-center justify-between px-3 py-2 bg-slate-50 hover:bg-slate-100 text-left transition-colors">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="${shop.icon || 'store'}" class="w-3.5 h-3.5 text-brand-600"></i>
+                                <span class="text-xs font-extrabold text-slate-800">${escapeHtml(localizeName(shop))}</span>
+                                <span class="px-1.5 py-0.2 bg-white border border-slate-200 text-slate-600 text-[10px] font-bold rounded-full tabular-nums">${items.length}</span>
+                            </div>
+                            <i data-lucide="${collapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </button>
+                        <div class="${collapsed ? 'hidden' : 'divide-y divide-slate-100'}">
+                            ${items.map((item) => `
+                                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white hover:bg-slate-50/70 transition-colors">
+                                    <button type="button" onclick="markShoppingItemPurchased('${item.id}')" class="flex items-center gap-2 min-w-0 flex-1 text-left group py-0.5">
+                                        <span class="w-4 h-4 rounded-md border-2 border-slate-300 group-hover:border-brand-500 flex items-center justify-center shrink-0"></span>
+                                        <span class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-brand-700 truncate">${escapeHtml(item.name)}</span>
+                                        ${item.note ? `<span class="text-[11px] text-slate-400 truncate shrink-0">(${escapeHtml(item.note)})</span>` : ''}
+                                    </button>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <select onchange="changeShoppingItemShop('${item.id}', this.value)" aria-label="Change shop" class="hidden sm:block max-w-[105px] px-1.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-600">
+                                            ${state.shops.map((s) => `<option value="${s.id}" ${s.id === item.shopId ? 'selected' : ''}>${escapeHtml(localizeName(s))}</option>`).join('')}
+                                        </select>
+                                        <div class="inline-flex items-center bg-slate-100 rounded-lg p-0.5">
+                                            <button type="button" onclick="updateShoppingItemQty('${item.id}', -1)" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-white rounded-md">-</button>
+                                            <span class="px-1.5 text-xs font-extrabold text-slate-900 tabular-nums">${item.qty}</span>
+                                            <button type="button" onclick="updateShoppingItemQty('${item.id}', 1)" class="w-6 h-6 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-white rounded-md">+</button>
+                                        </div>
+                                        <button type="button" onclick="openEditShoppingItemModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" title="${t('edit')}">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button" onclick="deleteShoppingItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg" title="${t('delete')}">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Purchased Items Handlers
+        function updatePurchasedField(purchId, field, value) {
+            const item = state.purchasedItems.find((p) => p.id === purchId);
+            if (!item) return;
+            item[field] = value;
+            saveStateToCloud();
+        }
+
+        function undoPurchasedItem(purchId) {
+            const idx = state.purchasedItems.findIndex((p) => p.id === purchId);
+            if (idx === -1) return;
+            const [item] = state.purchasedItems.splice(idx, 1);
+            state.shoppingItems.unshift({
+                id: uid('shopitem'),
+                name: item.name,
+                qty: item.qty,
+                shopId: item.shopId || (state.shops[0] && state.shops[0].id) || '',
+                note: item.note || ''
+            });
+            persistAndRender();
+        }
+
+        function movePurchasedToStorage(purchId) {
+            const idx = state.purchasedItems.findIndex((p) => p.id === purchId);
+            if (idx === -1) return;
+            const [item] = state.purchasedItems.splice(idx, 1);
+            state.storageItems.unshift({
+                id: uid('stor'),
+                name: item.name,
+                qty: item.qty,
+                locationId: item.locationId || (state.storageLocations[0] && state.storageLocations[0].id) || '',
+                expiryDate: item.expiryDate || '',
+                note: item.note || ''
+            });
+            persistAndRender();
+            showToast(`${state.lang === 'zh-TW' ? '已移入庫存：' : 'Moved to storage: '}${item.name}`);
+        }
+
+        function moveAllPurchasedToStorage() {
+            if (state.purchasedItems.length === 0) return;
+            state.purchasedItems.forEach((item) => {
+                state.storageItems.unshift({
+                    id: uid('stor'),
+                    name: item.name,
+                    qty: item.qty,
+                    locationId: item.locationId || (state.storageLocations[0] && state.storageLocations[0].id) || '',
+                    expiryDate: item.expiryDate || '',
+                    note: item.note || ''
+                });
+            });
+            state.purchasedItems = [];
+            persistAndRender();
+            showToast(state.lang === 'zh-TW' ? '已全部移入庫存' : 'All items moved to storage');
+        }
+
+        function clearPurchasedItems() {
+            state.purchasedItems = [];
+            persistAndRender();
+        }
+
+        function renderPurchasedSection() {
+            const moveAllBtn = document.getElementById('moveAllPurchasedBtn');
+            const clearBtn = document.getElementById('clearPurchasedBtn');
+            if (moveAllBtn) moveAllBtn.classList.toggle('hidden', state.purchasedItems.length === 0);
+            if (clearBtn) clearBtn.classList.toggle('hidden', state.purchasedItems.length === 0);
+
+            const container = document.getElementById('purchasedListContainer');
+            if (!container) return;
+
+            if (state.purchasedItems.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">${t('emptyPurchased')}</p>`;
+                return;
+            }
+
+            container.innerHTML = state.purchasedItems.map((item) => `
+                <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-800 line-through decoration-slate-400 truncate">${escapeHtml(item.name)}</span>
+                        <span class="px-1.5 py-0.5 bg-white border border-slate-200 rounded-md text-[11px] font-bold text-slate-600 tabular-nums shrink-0">×${item.qty}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <select onchange="updatePurchasedField('${item.id}', 'locationId', this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">
+                            ${state.storageLocations.map((loc) => `<option value="${loc.id}" ${loc.id === item.locationId ? 'selected' : ''}>${escapeHtml(localizeName(loc))}</option>`).join('')}
+                        </select>
+                        <input type="date" value="${escapeHtml(item.expiryDate || '')}" onchange="updatePurchasedField('${item.id}', 'expiryDate', this.value)" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-700">
+                        <button type="button" onclick="movePurchasedToStorage('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors">
+                            <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+                            <span>${t('moveToStorage')}</span>
+                        </button>
+                        <button type="button" onclick="undoPurchasedItem('${item.id}')" class="px-2 py-1.5 bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold rounded-lg" title="${t('undo')}">
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =====================================================================
+        // STORAGE INVENTORY SECTION
+        // =====================================================================
+        function addStorageItem(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('storageItemName');
+            const qtyInput = document.getElementById('storageItemQty');
+            const locSelect = document.getElementById('storageItemLocation');
+            const expiryInput = document.getElementById('storageItemExpiry');
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+            const qty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+            const locationId = locSelect.value || (state.storageLocations[0] && state.storageLocations[0].id) || '';
+            const expiryDate = expiryInput.value || '';
+
+            state.storageItems.unshift({
+                id: uid('stor'),
+                name,
+                qty,
+                locationId,
+                expiryDate
+            });
+
+            nameInput.value = '';
+            qtyInput.value = '1';
+            expiryInput.value = '';
+            persistAndRender();
+            showToast(`${state.lang === 'zh-TW' ? '已新增庫存：' : 'Saved to storage: '}${name}`);
+        }
+
+        function updateStorageItemQty(itemId, delta) {
+            const item = state.storageItems.find((i) => i.id === itemId);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                state.storageItems = state.storageItems.filter((i) => i.id !== itemId);
+            }
+            persistAndRender();
+        }
+
+        function deleteStorageItem(itemId) {
+            state.storageItems = state.storageItems.filter((i) => i.id !== itemId);
+            persistAndRender();
+        }
+
+        function restockStorageItem(itemId) {
+            const item = state.storageItems.find((i) => i.id === itemId);
+            if (!item) return;
+            const matchingPreset = state.presets.find((p) => p.nameEn.toLowerCase() === item.name.toLowerCase() || p.nameZh === item.name);
+            state.shoppingItems.unshift({
+                id: uid('shopitem'),
+                presetId: matchingPreset ? matchingPreset.id : null,
+                name: item.name,
+                qty: 1,
+                shopId: (matchingPreset && matchingPreset.shopId) || (state.shops[0] && state.shops[0].id) || '',
+                note: item.note || ''
+            });
+            persistAndRender();
+            showToast(`${state.lang === 'zh-TW' ? '已加入補貨清單：' : 'Added to shopping list: '}${item.name}`);
+        }
+
+        function openEditStorageItemModal(itemId) {
+            const item = state.storageItems.find((i) => i.id === itemId);
+            if (!item) return;
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${isZh ? '編輯庫存項目' : 'Edit Storage Item'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="saveEditedStorageItem(event, '${item.id}')" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '名稱' : 'Name'}</label>
+                            <input type="text" id="editStorName" required value="${escapeHtml(item.name)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '數量' : 'Quantity'}</label>
+                                <input type="number" id="editStorQty" min="1" value="${item.qty}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '存放位置' : 'Location'}</label>
+                                <select id="editStorLoc" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.storageLocations.map((l) => `<option value="${l.id}" ${l.id === item.locationId ? 'selected' : ''}>${escapeHtml(localizeName(l))}</option>`).join('')}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '到期日' : 'Expiry Date'}</label>
+                            <input type="date" id="editStorExpiry" value="${escapeHtml(item.expiryDate || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                            <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('saveChanges')}</button>
+                        </div>
+                    </form>
+                </div>
+            `);
+        }
+
+        function saveEditedStorageItem(event, itemId) {
+            event.preventDefault();
+            const item = state.storageItems.find((i) => i.id === itemId);
+            if (!item) return;
+            item.name = document.getElementById('editStorName').value.trim();
+            item.qty = Math.max(1, parseInt(document.getElementById('editStorQty').value, 10) || 1);
+            item.locationId = document.getElementById('editStorLoc').value;
+            item.expiryDate = document.getElementById('editStorExpiry').value || '';
+            closeModal();
+            persistAndRender();
+        }
+
+        function openManageLocationsModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${t('locations')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-2 max-h-56 overflow-y-auto">
+                        ${state.storageLocations.map((l) => `
+                            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="${l.icon || 'archive'}" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(l.nameEn)} ${l.nameZh ? `/ ${escapeHtml(l.nameZh)}` : ''}</span>
+                                </div>
+                                ${state.storageLocations.length > 1 ? `<button type="button" onclick="deleteStorageLocation('${l.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form onsubmit="addNewStorageLocation(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="newLocEn" required placeholder="${isZh ? '英文位置名稱' : 'Location (EN)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <input type="text" id="newLocZh" placeholder="${isZh ? '中文位置名稱' : 'Location (中文)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        ${renderIconPicker('newLocIcon', ICON_CHOICES.location, 'archive')}
+                        <button type="submit" class="w-full py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">${isZh ? '新增位置' : 'Add Location'}</button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function addNewStorageLocation(event) {
+            event.preventDefault();
+            const nameEn = document.getElementById('newLocEn').value.trim();
+            const nameZh = document.getElementById('newLocZh').value.trim();
+            const icon = document.getElementById('newLocIcon').value;
+            state.storageLocations.push({ id: uid('loc'), nameEn, nameZh, icon });
+            persistAndRender();
+            openManageLocationsModal();
+        }
+
+        function deleteStorageLocation(locId) {
+            if (state.storageLocations.length <= 1) return;
+            const fallbackId = state.storageLocations.find((l) => l.id !== locId).id;
+            state.storageLocations = state.storageLocations.filter((l) => l.id !== locId);
+            state.storageItems.forEach((i) => { if (i.locationId === locId) i.locationId = fallbackId; });
+            persistAndRender();
+            openManageLocationsModal();
+        }
+
+        function renderStorageSection() {
+            const locSelect = document.getElementById('storageItemLocation');
+            if (locSelect) {
+                const prev = locSelect.value;
+                locSelect.innerHTML = state.storageLocations.map((l) => `<option value="${l.id}">${escapeHtml(localizeName(l))}</option>`).join('');
+                if (prev && state.storageLocations.some((l) => l.id === prev)) locSelect.value = prev;
+            }
+
+            const pillsEl = document.getElementById('storageLocationPills');
+            if (pillsEl) {
+                let html = `
+                    <button type="button" onclick="selectedStorageLocation='all'; renderStorageSection();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${selectedStorageLocation === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        <span>${t('all')} (${state.storageItems.length})</span>
+                    </button>
+                `;
+                html += state.storageLocations.map((loc) => {
+                    const cnt = state.storageItems.filter((i) => i.locationId === loc.id).length;
+                    const active = selectedStorageLocation === loc.id;
+                    return `
+                        <button type="button" onclick="selectedStorageLocation='${loc.id}'; renderStorageSection();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            <i data-lucide="${loc.icon || 'archive'}" class="w-3.5 h-3.5"></i>
+                            <span>${escapeHtml(localizeName(loc))} (${cnt})</span>
+                        </button>
+                    `;
+                }).join('');
+                pillsEl.innerHTML = html;
+            }
+
+            const container = document.getElementById('storageItemsContainer');
+            if (!container) return;
+
+            const filtered = selectedStorageLocation === 'all'
+                ? state.storageItems
+                : state.storageItems.filter((i) => i.locationId === selectedStorageLocation);
+
+            if (filtered.length === 0) {
+                container.className = 'py-8 text-center text-xs text-slate-400';
+                container.innerHTML = t('emptyStorage');
+                return;
+            }
+
+            container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3';
+            container.innerHTML = filtered.map((item) => {
+                const loc = state.storageLocations.find((l) => l.id === item.locationId);
+                const diff = getDayOffsetFromToday(item.expiryDate);
+                let expiryBadge = `<span class="text-[11px] text-slate-400">${t('noExpiry')}</span>`;
+                if (diff !== null) {
+                    if (diff < 0) {
+                        expiryBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">${t('expired')} (${item.expiryDate})</span>`;
+                    } else if (diff === 0) {
+                        expiryBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-600 text-white">${t('expiresToday')}</span>`;
+                    } else if (diff === 1) {
+                        expiryBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">${t('expiresTomorrow')}</span>`;
+                    } else if (diff <= 3) {
+                        expiryBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-orange-100 text-orange-800">${diff}${t('daysLeft')} (${item.expiryDate})</span>`;
+                    } else {
+                        expiryBadge = `<span class="text-[11px] font-semibold text-slate-500">${item.expiryDate}</span>`;
+                    }
+                }
+
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-3.5 flex flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</h3>
+                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                    ${loc ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] font-bold text-slate-700"><i data-lucide="${loc.icon || 'archive'}" class="w-3 h-3 text-brand-600"></i>${escapeHtml(localizeName(loc))}</span>` : ''}
+                                    ${expiryBadge}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openEditStorageItemModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="deleteStorageItem('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                            <div class="inline-flex items-center bg-white border border-slate-200 rounded-xl p-0.5">
+                                <button type="button" onclick="updateStorageItemQty('${item.id}', -1)" class="w-7 h-7 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-lg">-</button>
+                                <span class="px-2.5 text-xs font-extrabold text-slate-900 tabular-nums">${item.qty}</span>
+                                <button type="button" onclick="updateStorageItemQty('${item.id}', 1)" class="w-7 h-7 flex items-center justify-center text-xs font-bold text-slate-700 hover:bg-slate-100 rounded-lg">+</button>
+                            </div>
+                            <button type="button" onclick="restockStorageItem('${item.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 text-xs font-bold rounded-xl transition-colors">
+                                <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                                <span>${t('restock')}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // RECIPES SECTION
+        // =====================================================================
+        function handleRecipeSearch(val) {
+            recipeSearchQuery = val;
+            document.getElementById('clearRecipeSearchBtn')?.classList.toggle('hidden', !val);
+            renderRecipesSection();
+        }
+
+        function clearRecipeSearch() {
+            recipeSearchQuery = '';
+            const input = document.getElementById('recipeSearchInput');
+            if (input) input.value = '';
+            document.getElementById('clearRecipeSearchBtn')?.classList.add('hidden');
+            renderRecipesSection();
+        }
+
+        function addRecipeIngredientsToShopping(recipeId) {
+            const recipe = state.recipes.find((r) => r.id === recipeId);
+            if (!recipe || !Array.isArray(recipe.ingredients)) return;
+            let addedCount = 0;
+            recipe.ingredients.forEach((ing) => {
+                if (!ing.name) return;
+                const existing = state.shoppingItems.find((s) => s.name.toLowerCase() === ing.name.toLowerCase());
+                if (existing) {
+                    existing.qty += Math.max(1, Number(ing.qty) || 1);
+                } else {
+                    state.shoppingItems.unshift({
+                        id: uid('shopitem'),
+                        name: ing.name,
+                        qty: Math.max(1, Number(ing.qty) || 1),
+                        shopId: ing.shopId || (state.shops[0] && state.shops[0].id) || '',
+                        note: ing.unit || ''
+                    });
+                }
+                addedCount += 1;
+            });
+            persistAndRender();
+            showToast(state.lang === 'zh-TW' ? `已將 ${addedCount} 項食材加入購物清單` : `Added ${addedCount} ingredients to shopping list`);
+        }
+
+        function duplicateRecipe(recipeId) {
+            const recipe = state.recipes.find((r) => r.id === recipeId);
+            if (!recipe) return;
+            const copy = JSON.parse(JSON.stringify(recipe));
+            copy.id = uid('rec');
+            copy.titleEn = copy.titleEn ? `${copy.titleEn} (Copy)` : '';
+            copy.titleZh = copy.titleZh ? `${copy.titleZh}（複本）` : '';
+            state.recipes.unshift(copy);
+            persistAndRender();
+            showToast(state.lang === 'zh-TW' ? '已複製食譜' : 'Recipe duplicated');
+        }
+
+        function deleteRecipe(recipeId) {
+            state.recipes = state.recipes.filter((r) => r.id !== recipeId);
+            closeModal();
+            persistAndRender();
+        }
+
+        function buildRecipeFormModalHtml(recipe = null) {
+            const isZh = state.lang === 'zh-TW';
+            const isEdit = !!recipe;
+            const ingredientsText = isEdit && Array.isArray(recipe.ingredients)
+                ? recipe.ingredients.map((i) => `${i.name}${i.qty ? ` | ${i.qty}` : ''}${i.unit ? ` | ${i.unit}` : ''}`).join('\n')
+                : '';
+
+            return `
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${isEdit ? (isZh ? '編輯食譜' : 'Edit Recipe') : t('newRecipe')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <form onsubmit="saveRecipeForm(event, ${isEdit ? `'${recipe.id}'` : 'null'})" class="space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '英文食譜名稱' : 'Title (EN)'}</label>
+                                <input type="text" id="recModalTitleEn" required value="${escapeHtml(isEdit ? (recipe.titleEn || '') : '')}" placeholder="e.g. Steamed Fish" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '中文食譜名稱' : 'Title (中文)'}</label>
+                                <input type="text" id="recModalTitleZh" value="${escapeHtml(isEdit ? (recipe.titleZh || '') : '')}" placeholder="例如：清蒸鱸魚" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '食譜分類' : 'Category'}</label>
+                                <select id="recModalCat" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                                    ${state.recipeCategories.map((c) => `<option value="${c.id}" ${isEdit && c.id === recipe.categoryId ? 'selected' : ''}>${escapeHtml(localizeName(c))}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '烹調時間' : 'Prep / Cook Time'}</label>
+                                <input type="text" id="recModalTime" value="${escapeHtml(isEdit ? (recipe.prepTime || '') : '')}" placeholder="e.g. 20 mins" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '選擇圖示' : 'Select Icon'}</label>
+                            ${renderIconPicker('recModalIcon', ICON_CHOICES.recipeCat, isEdit ? (recipe.icon || 'utensils') : 'utensils')}
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${isZh ? '食材（每行一項，格式：名稱 | 數量 | 單位）' : 'Ingredients (one per line: Name | Qty | Unit)'}</label>
+                            <textarea id="recModalIngredients" rows="4" placeholder="Eggs | 4 | pcs&#10;Tomatoes | 3 | pcs" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium resize-y">${escapeHtml(ingredientsText)}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${t('steps')}</label>
+                            <textarea id="recModalSteps" rows="6" placeholder="${isZh ? '輸入烹調步驟（可拖曳右下角放大輸入框）...' : 'Enter cooking steps (drag bottom-right corner to resize)...'}" class="w-full min-h-[150px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs leading-relaxed resize-y">${escapeHtml(isEdit ? (recipe.steps || '') : '')}</textarea>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2">
+                            ${isEdit ? `<button type="button" onclick="deleteRecipe('${recipe.id}')" class="px-3 py-2 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl">${t('delete')}</button>` : '<span></span>'}
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="closeModal()" class="px-3.5 py-2 text-xs font-bold bg-slate-100 text-slate-700 rounded-xl">${t('cancel')}</button>
+                                <button type="submit" class="px-4 py-2 text-xs font-bold bg-brand-600 text-white rounded-xl">${t('saveChanges')}</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            `;
+        }
+
+        function openNewRecipeModal() {
+            openModal(buildRecipeFormModalHtml(null));
+        }
+
+        function openEditRecipeModal(recipeId) {
+            const recipe = state.recipes.find((r) => r.id === recipeId);
+            if (!recipe) return;
+            openModal(buildRecipeFormModalHtml(recipe));
+        }
+
+        function saveRecipeForm(event, recipeId) {
+            event.preventDefault();
+            const titleEn = document.getElementById('recModalTitleEn').value.trim();
+            const titleZh = document.getElementById('recModalTitleZh').value.trim();
+            const categoryId = document.getElementById('recModalCat').value;
+            const prepTime = document.getElementById('recModalTime').value.trim();
+            const icon = document.getElementById('recModalIcon').value;
+            const rawIngs = document.getElementById('recModalIngredients').value;
+            const steps = document.getElementById('recModalSteps').value;
+
+            const ingredients = rawIngs
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((line) => {
+                    const parts = line.split('|').map((p) => p.trim());
+                    return {
+                        name: parts[0] || '',
+                        qty: parts[1] ? (parseInt(parts[1], 10) || 1) : 1,
+                        unit: parts[2] || '',
+                        shopId: (state.shops[0] && state.shops[0].id) || ''
+                    };
+                });
+
+            if (recipeId) {
+                const idx = state.recipes.findIndex((r) => r.id === recipeId);
+                if (idx !== -1) {
+                    state.recipes[idx] = { ...state.recipes[idx], titleEn, titleZh, categoryId, prepTime, icon, ingredients, steps };
+                }
+            } else {
+                state.recipes.unshift({ id: uid('rec'), titleEn, titleZh, categoryId, prepTime, icon, ingredients, steps });
+            }
+
+            closeModal();
+            persistAndRender();
+        }
+
+        function openManageRecipeCategoriesModal() {
+            const isZh = state.lang === 'zh-TW';
+            openModal(`
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-slate-900">${t('categories')}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+                    <div class="space-y-2 max-h-56 overflow-y-auto">
+                        ${state.recipeCategories.map((c) => `
+                            <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <i data-lucide="${c.icon || 'utensils'}" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                                    <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(c.nameEn)} ${c.nameZh ? `/ ${escapeHtml(c.nameZh)}` : ''}</span>
+                                </div>
+                                ${state.recipeCategories.length > 1 ? `<button type="button" onclick="deleteRecipeCategory('${c.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <form onsubmit="addNewRecipeCategory(event)" class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="newRcatEn" required placeholder="${isZh ? '英文分類' : 'Category (EN)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                            <input type="text" id="newRcatZh" placeholder="${isZh ? '中文分類' : 'Category (中文)'}" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                        </div>
+                        ${renderIconPicker('newRcatIcon', ICON_CHOICES.recipeCat, 'utensils')}
+                        <button type="submit" class="w-full py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">${isZh ? '新增分類' : 'Add Category'}</button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function addNewRecipeCategory(event) {
+            event.preventDefault();
+            const nameEn = document.getElementById('newRcatEn').value.trim();
+            const nameZh = document.getElementById('newRcatZh').value.trim();
+            const icon = document.getElementById('newRcatIcon').value;
+            state.recipeCategories.push({ id: uid('rcat'), nameEn, nameZh, icon });
+            persistAndRender();
+            openManageRecipeCategoriesModal();
+        }
+
+        function deleteRecipeCategory(catId) {
+            if (state.recipeCategories.length <= 1) return;
+            const fallbackId = state.recipeCategories.find((c) => c.id !== catId).id;
+            state.recipeCategories = state.recipeCategories.filter((c) => c.id !== catId);
+            state.recipes.forEach((r) => { if (r.categoryId === catId) r.categoryId = fallbackId; });
+            persistAndRender();
+            openManageRecipeCategoriesModal();
+        }
+
+        function renderRecipesSection() {
+            const pillsEl = document.getElementById('recipeCategoryPills');
+            if (pillsEl) {
+                let html = `
+                    <button type="button" onclick="selectedRecipeCategory='all'; renderRecipesSection();" class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold shrink-0 ${selectedRecipeCategory === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                        <span>${t('all')} (${state.recipes.length})</span>
+                    </button>
+                `;
+                html += state.recipeCategories.map((cat) => {
+                    const cnt = state.recipes.filter((r) => r.categoryId === cat.id).length;
+                    const active = selectedRecipeCategory === cat.id;
+                    return `
+                        <button type="button" onclick="selectedRecipeCategory='${cat.id}'; renderRecipesSection();" class="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-bold shrink-0 ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+                            <i data-lucide="${cat.icon || 'utensils'}" class="w-3.5 h-3.5"></i>
+                            <span>${escapeHtml(localizeName(cat))} (${cnt})</span>
+                        </button>
+                    `;
+                }).join('');
+                pillsEl.innerHTML = html;
+            }
+
+            const q = recipeSearchQuery.trim().toLowerCase();
+            const filtered = state.recipes.filter((r) => {
+                if (selectedRecipeCategory !== 'all' && r.categoryId !== selectedRecipeCategory) return false;
+                if (q) {
+                    const ingNames = (r.ingredients || []).map((i) => i.name).join(' ');
+                    const hay = `${r.titleEn || ''} ${r.titleZh || ''} ${ingNames} ${r.steps || ''}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const gridEl = document.getElementById('recipesGrid');
+            if (!gridEl) return;
+
+            if (filtered.length === 0) {
+                gridEl.className = 'py-8 text-center text-xs text-slate-400';
+                gridEl.innerHTML = t('emptyRecipes');
+                return;
+            }
+
+            gridEl.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+            gridEl.innerHTML = filtered.map((rec) => {
+                const cat = state.recipeCategories.find((c) => c.id === rec.categoryId);
+                const stepLines = (rec.steps || '').split('\n').map((l) => l.trim()).filter(Boolean);
+                return `
+                    <article class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-9 h-9 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+                                        <i data-lucide="${rec.icon || 'utensils'}" class="w-4 h-4"></i>
+                                    </span>
+                                    <div class="min-w-0">
+                                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${escapeHtml(localizeName(rec))}</h3>
+                                        <div class="flex items-center gap-2 text-[11px] text-slate-500">
+                                            ${cat ? `<span>${escapeHtml(localizeName(cat))}</span>` : ''}
+                                            ${rec.prepTime ? `<span>• ${escapeHtml(rec.prepTime)}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="duplicateRecipe('${rec.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" title="${t('duplicate')}"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+                                    <button type="button" onclick="openEditRecipeModal('${rec.id}')" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg" title="${t('edit')}"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+
+                            ${(rec.ingredients && rec.ingredients.length) ? `
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">${t('ingredients')}</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        ${rec.ingredients.map((ing) => `
+                                            <span class="px-2 py-0.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-700">
+                                                ${escapeHtml(ing.name)} <span class="text-slate-400">${ing.qty ? `×${ing.qty}` : ''} ${escapeHtml(ing.unit || '')}</span>
+                                            </span>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            ${stepLines.length ? `
+                                <div>
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">${t('steps')}</p>
+                                    <div class="space-y-1 text-xs text-slate-700 leading-relaxed bg-white border border-slate-200/80 rounded-xl p-2.5">
+                                        ${stepLines.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="pt-2 border-t border-slate-200/70 flex items-center justify-end">
+                            <button type="button" onclick="addRecipeIngredientsToShopping('${rec.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition-colors">
+                                <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                                <span>${t('addIngredientsToCart')}</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // MASTER RENDER & BOOTSTRAP
+        // =====================================================================
+        function updateStaticLabels() {
+            const map = {
+                appSubtitle: t('appSubtitle'),
+                activeMemberBadge: t('familyPin'),
+                navShopping: t('navShopping'),
+                navStorage: t('navStorage'),
+                navRecipes: t('navRecipes'),
+                soonToExpireTitle: t('soonTitle'),
+                soonToExpireSubtitle: t('soonSubtitle'),
+                presetsTitle: t('presetsTitle'),
+                presetsSubtitle: t('presetsSubtitle'),
+                manageShopsBtnLabel: t('shops'),
+                managePresetCatsBtnLabel: t('categories'),
+                newPresetBtnLabel: t('newPreset'),
+                addShoppingTitle: t('addShoppingTitle'),
+                savePresetCheckboxLabel: t('savePreset'),
+                addItemBtnLabel: t('add'),
+                shoppingListTitle: t('shoppingListTitle'),
+                shoppingListSubtitle: t('shoppingListSubtitle'),
+                clearShoppingLabel: t('clearAll'),
+                purchasedTitle: t('purchasedTitle'),
+                purchasedSubtitle: t('purchasedSubtitle'),
+                moveAllPurchasedLabel: t('moveAllToStorage'),
+                clearPurchasedLabel: t('clear'),
+                addStorageTitle: t('addStorageTitle'),
+                addStorageBtnLabel: t('save'),
+                storageInventoryTitle: t('storageInventoryTitle'),
+                storageInventorySubtitle: t('storageInventorySubtitle'),
+                manageLocationsBtnLabel: t('locations'),
+                recipesTitle: t('recipesTitle'),
+                recipesSubtitle: t('recipesSubtitle'),
+                manageRecipeCatsBtnLabel: t('categories'),
+                newRecipeBtnLabel: t('newRecipe'),
+                gateTitle: t('gateTitle'),
+                gateSubtitle: t('gateSubtitle'),
+                gatePinLabel: t('gatePinLabel')
+            };
+
+            Object.entries(map).forEach(([id, text]) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            });
+
+            const unlockSpan = document.querySelector('#gateUnlockBtn span');
+            if (unlockSpan) unlockSpan.textContent = t('gateUnlock');
+
+            const presetSearch = document.getElementById('presetSearchInput');
+            if (presetSearch) presetSearch.placeholder = t('searchPresetsPlaceholder');
+            const shopName = document.getElementById('shopItemName');
+            if (shopName) shopName.placeholder = t('itemNamePlaceholder');
+            const shopNote = document.getElementById('shopItemNote');
+            if (shopNote) shopNote.placeholder = t('notePlaceholder');
+            const recSearch = document.getElementById('recipeSearchInput');
+            if (recSearch) recSearch.placeholder = t('searchRecipesPlaceholder');
+
+            const shopBadge = document.getElementById('shoppingBadgeCount');
+            if (shopBadge) shopBadge.textContent = String(state.shoppingItems.length);
+            const storBadge = document.getElementById('storageBadgeCount');
+            if (storBadge) storBadge.textContent = String(state.storageItems.length);
+            const recBadge = document.getElementById('recipesBadgeCount');
+            if (recBadge) recBadge.textContent = String(state.recipes.length);
+        }
+
+        function renderAll() {
+            updateStaticLabels();
+            renderSoonToExpire();
+            renderPresetsSection();
+            renderShoppingSection();
+            renderPurchasedSection();
+            renderStorageSection();
+            renderRecipesSection();
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.addEventListener('online', () => {
+            retryDelayMs = 2500;
+            initCloudSync();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                initCloudSync();
+            }
+        });
+
+        // Boot application immediately
+        loadLocalCacheOnBoot();
+        checkInitialGateState();
+        renderAll();
+        initCloudSync();
     </script>
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        // =====================================================================
-        // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
-        // =====================================================================
-        const SUPABASE_URL = 'https://unjlbutavmgafejvacmq.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrWGQZ4J_a8kQr3tEw_yrRWbjbQ';
-        const SUPABASE_WORKSPACE_ID = 'family_shared';
-        const LOCAL_CACHE_KEY = 'smartcart_local_backup_v1';
-// ... existing code ... -->
+</body>
+</html>
