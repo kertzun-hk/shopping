@@ -639,7 +639,6 @@
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
-    <!-- Immediate Family PIN Gate Helper (Available synchronously before module loads) -->
     <script>
         // =====================================================================
         // SUPABASE CONFIG
@@ -661,14 +660,21 @@
 
         function hasValidSupabaseConfig() {
             return (
-                typeof window.supabase !== 'undefined' &&
-                typeof window.supabase.createClient === 'function' &&
                 SUPABASE_URL &&
                 SUPABASE_URL.startsWith('https://') &&
                 !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
                 SUPABASE_ANON_KEY &&
                 !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
             );
+        }
+
+        function getSupabaseHeaders() {
+            return {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation'
+            };
         }
 
         function updateCloudStatusBadge(status, detailMsg = '') {
@@ -718,6 +724,21 @@
             retryDelayMs = Math.min(retryDelayMs * 1.5, 15000);
         }
 
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                return await fetch(url, { ...options, signal: controller.signal });
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    throw new Error('Connection timed out (5s)');
+                }
+                throw err;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function initCloudSync() {
             if (isInitializingCloud) return;
             isInitializingCloud = true;
@@ -729,68 +750,79 @@
 
             try {
                 if (!hasValidSupabaseConfig()) {
-                    updateCloudStatusBadge('offline', 'Supabase script or config unavailable');
+                    updateCloudStatusBadge('offline', 'Invalid Supabase URL or Key');
                     return;
                 }
 
-                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-                    auth: {
-                        persistSession: false,
-                        autoRefreshToken: false,
-                        detectSessionInUrl: false
-                    }
-                });
+                const endpoint = `${SUPABASE_URL}/rest/v1/smartcart_workspaces?id=eq.${encodeURIComponent(SUPABASE_WORKSPACE_ID)}&select=data`;
+                const res = await fetchWithTimeout(endpoint, {
+                    method: 'GET',
+                    headers: getSupabaseHeaders()
+                }, 5000);
 
-                const timeoutPromise = new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('Connection timed out (6s)')), 6000)
-                );
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
+                }
 
-                const queryPromise = supabaseClient
-                    .from('smartcart_workspaces')
-                    .select('data')
-                    .eq('id', SUPABASE_WORKSPACE_ID)
-                    .maybeSingle();
-
-                const { data: row, error } = await Promise.race([queryPromise, timeoutPromise]);
-
-                if (error) throw error;
+                const rows = await res.json();
+                const row = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
 
                 if (row && row.data && Object.keys(row.data).length > 0) {
-                    applyRemoteState(row.data);
-                } else {
+                    if (typeof applyRemoteState === 'function') {
+                        applyRemoteState(row.data);
+                    }
+                } else if (typeof serializeStateForCloud === 'function') {
                     const initialPayload = serializeStateForCloud();
                     lastSavedJson = JSON.stringify(initialPayload);
-                    const { error: upsertErr } = await supabaseClient
-                        .from('smartcart_workspaces')
-                        .upsert({
+                    const upsertRes = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/smartcart_workspaces`, {
+                        method: 'POST',
+                        headers: {
+                            ...getSupabaseHeaders(),
+                            'Prefer': 'resolution=merge-duplicates,return=minimal'
+                        },
+                        body: JSON.stringify({
                             id: SUPABASE_WORKSPACE_ID,
                             data: initialPayload,
                             updated_at: new Date().toISOString()
-                        });
-                    if (upsertErr) throw upsertErr;
+                        })
+                    }, 5000);
+                    if (!upsertRes.ok) {
+                        const errText = await upsertRes.text();
+                        throw new Error(`HTTP ${upsertRes.status}: ${errText || upsertRes.statusText}`);
+                    }
                 }
 
-                if (activeRealtimeChannel) {
-                    try { supabaseClient.removeChannel(activeRealtimeChannel); } catch (_) {}
-                }
-
-                activeRealtimeChannel = supabaseClient
-                    .channel('smartcart_family_sync')
-                    .on(
-                        'postgres_changes',
-                        {
-                            event: '*',
-                            schema: 'public',
-                            table: 'smartcart_workspaces',
-                            filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
-                        },
-                        (payload) => {
-                            if (payload.new && payload.new.data) {
-                                applyRemoteState(payload.new.data);
-                            }
+                // Optional Realtime subscription if UMD script loaded
+                if (typeof window.supabase !== 'undefined' && typeof window.supabase.createClient === 'function') {
+                    try {
+                        if (!supabaseClient) {
+                            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                                auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+                            });
                         }
-                    )
-                    .subscribe();
+                        if (activeRealtimeChannel) {
+                            supabaseClient.removeChannel(activeRealtimeChannel);
+                        }
+                        activeRealtimeChannel = supabaseClient
+                            .channel('smartcart_family_sync')
+                            .on(
+                                'postgres_changes',
+                                {
+                                    event: '*',
+                                    schema: 'public',
+                                    table: 'smartcart_workspaces',
+                                    filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
+                                },
+                                (payload) => {
+                                    if (payload.new && payload.new.data && typeof applyRemoteState === 'function') {
+                                        applyRemoteState(payload.new.data);
+                                    }
+                                }
+                            )
+                            .subscribe();
+                    } catch (_) {}
+                }
 
                 cloudReady = true;
                 retryDelayMs = 2500;
@@ -805,6 +837,51 @@
             }
         }
 
+        async function saveStateToCloud() {
+            if (typeof serializeStateForCloud !== 'function') return;
+            const payload = serializeStateForCloud();
+            const serialized = JSON.stringify(payload);
+            try {
+                localStorage.setItem(LOCAL_CACHE_KEY, serialized);
+            } catch (_) {}
+
+            if (serialized === lastSavedJson && cloudReady) return;
+            lastSavedJson = serialized;
+
+            if (!hasValidSupabaseConfig()) return;
+
+            updateCloudStatusBadge('saving');
+            try {
+                const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/smartcart_workspaces`, {
+                    method: 'POST',
+                    headers: {
+                        ...getSupabaseHeaders(),
+                        'Prefer': 'resolution=merge-duplicates,return=minimal'
+                    },
+                    body: JSON.stringify({
+                        id: SUPABASE_WORKSPACE_ID,
+                        data: payload,
+                        updated_at: new Date().toISOString()
+                    })
+                }, 6000);
+
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errText || res.statusText}`);
+                }
+
+                cloudReady = true;
+                retryDelayMs = 2500;
+                updateCloudStatusBadge('synced');
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                console.warn('Cloud save failed, kept in local cache:', msg);
+                cloudReady = false;
+                updateCloudStatusBadge('offline', msg);
+                scheduleCloudRetry();
+            }
+        }
+
         window.submitFamilySignIn = function(event) {
             if (event) event.preventDefault();
             if (typeof window.__moduleSubmitFamilySignIn === 'function') {
@@ -816,11 +893,11 @@
             const entered = inputEl ? inputEl.value.trim() : '';
             let expectedPin = '0321';
             try {
-                const cached = JSON.parse(localStorage.getItem('smartcart_local_backup_v1') || 'null');
+                const cached = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || 'null');
                 if (cached && cached.familyPin) expectedPin = String(cached.familyPin);
             } catch (_) {}
             if (entered === expectedPin) {
-                try { sessionStorage.setItem('smartcart_family_unlocked_v1', '1'); } catch (_) {}
+                try { sessionStorage.setItem(PIN_UNLOCK_STORAGE_KEY, '1'); } catch (_) {}
                 const gate = document.getElementById('familyAccessGate');
                 if (gate) gate.classList.add('hidden');
                 if (errEl) errEl.classList.add('hidden');
