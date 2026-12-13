@@ -641,6 +641,45 @@
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
 
+    <!-- Immediate Family PIN Gate Helper (Available synchronously before module loads) -->
+    <script>
+        window.submitFamilySignIn = function(e) {
+            if (e) e.preventDefault();
+            if (typeof window.__moduleSubmitFamilySignIn === 'function') {
+                window.__moduleSubmitFamilySignIn(e);
+                return;
+            }
+            const inputEl = document.getElementById('gatePinInput');
+            const errEl = document.getElementById('gateErrorMsg');
+            const entered = inputEl ? inputEl.value.trim() : '';
+            let expectedPin = '0321';
+            try {
+                const cached = JSON.parse(localStorage.getItem('smartcart_local_backup_v1') || 'null');
+                if (cached && cached.familyPin) expectedPin = String(cached.familyPin);
+            } catch (_) {}
+            if (entered === expectedPin) {
+                try { sessionStorage.setItem('smartcart_family_unlocked_v1', '1'); } catch (_) {}
+                const gate = document.getElementById('familyAccessGate');
+                if (gate) gate.classList.add('hidden');
+                if (errEl) errEl.classList.add('hidden');
+                if (inputEl) inputEl.value = '';
+            } else if (errEl) {
+                errEl.textContent = 'Incorrect PIN. Please try again. / PIN 碼不正確，請重試。';
+                errEl.classList.remove('hidden');
+                if (inputEl) {
+                    inputEl.focus();
+                    inputEl.select();
+                }
+            }
+        };
+
+        window.toggleFamilyLanguageInGate = function() {
+            if (typeof window.__moduleToggleFamilyLanguageInGate === 'function') {
+                window.__moduleToggleFamilyLanguageInGate();
+            }
+        };
+    </script>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
