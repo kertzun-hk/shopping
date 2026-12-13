@@ -8,6 +8,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Load Lucide icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Load Supabase JS UMD bundle (more reliable on iOS Safari than esm.sh) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- Load Inter & Noto Sans TC fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -643,7 +645,6 @@
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
         // =====================================================================
         // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
@@ -651,6 +652,7 @@
         const SUPABASE_URL = 'https://unjlbutavmqafevvacmq.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrW8QZ4J_aBkQr3tEw_yrRMbjb0';
         const SUPABASE_WORKSPACE_ID = 'family_shared';
+        const LOCAL_CACHE_KEY = 'smartcart_local_backup_v1';
 
         // =====================================================================
         // OPTION B: FIREBASE CONFIG (Used automatically inside Gemini workspace)
@@ -659,6 +661,7 @@
         const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
 
         let supabaseClient = null;
+        let supabaseChannel = null;
         let db = null;
         let auth = null;
         let cloudUser = null;
@@ -666,15 +669,44 @@
         let cloudReady = false;
         let lastSavedJson = '';
         let lastCloudError = '';
+        let pendingRetryTimer = null;
 
         function hasValidSupabaseConfig() {
             return (
-                typeof createClient === 'function' &&
+                typeof window.supabase?.createClient === 'function' &&
                 SUPABASE_URL &&
                 SUPABASE_URL.startsWith('https://') &&
                 !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
                 SUPABASE_ANON_KEY &&
                 !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+            );
+        }
+
+        function saveLocalCache(payload) {
+            try {
+                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(payload));
+            } catch (_) {
+                // Ignore storage quota / private mode restrictions
+            }
+        }
+
+        function loadLocalCache() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function isTransientNetworkError(msg) {
+            const lower = String(msg || '').toLowerCase();
+            return (
+                lower.includes('load failed') ||
+                lower.includes('failed to fetch') ||
+                lower.includes('networkerror') ||
+                lower.includes('network request failed') ||
+                lower.includes('aborted')
             );
         }
 
@@ -723,12 +755,14 @@
             };
         }
 
-        async function pushStateToCloud() {
-            if (!cloudReady) return;
+        async function pushStateToCloud(forceRetry = false) {
             const payload = buildCloudPayload();
+            saveLocalCache(payload);
+
+            if (!cloudReady) return;
             const comparable = JSON.stringify({ ...payload, updatedAt: 0 });
-            if (comparable === lastSavedJson) return;
-            lastSavedJson = comparable;
+            if (!forceRetry && comparable === lastSavedJson) return;
+
             updateCloudStatusBadge('saving');
 
             try {
@@ -744,18 +778,27 @@
                             { onConflict: 'id' }
                         );
                     if (error) throw error;
+                    lastSavedJson = comparable;
                     updateCloudStatusBadge('synced');
                     return;
                 }
 
                 if (cloudUser && cloudDocRef) {
                     await setDoc(cloudDocRef, payload, { merge: true });
+                    lastSavedJson = comparable;
                     updateCloudStatusBadge('synced');
                 }
             } catch (err) {
                 const msg = err?.message || String(err);
                 console.warn('Cloud save paused (offline):', msg);
                 updateCloudStatusBadge('error', msg);
+                // Automatically retry once after 2.5s for transient Safari network drops
+                if (isTransientNetworkError(msg)) {
+                    clearTimeout(pendingRetryTimer);
+                    pendingRetryTimer = setTimeout(() => {
+                        pushStateToCloud(true);
+                    }, 2500);
+                }
             }
         }
 
@@ -785,13 +828,16 @@
             if (data.familyPin && String(data.familyPin).trim().length >= 4) {
                 familyPin = String(data.familyPin).trim();
             }
-            const comparable = JSON.stringify({ ...buildCloudPayload(), updatedAt: 0 });
-            lastSavedJson = comparable;
+            const payload = buildCloudPayload();
+            saveLocalCache(payload);
+            lastSavedJson = JSON.stringify({ ...payload, updatedAt: 0 });
             if (typeof renderAll === 'function') renderAll();
         }
 
         async function initSupabaseSync() {
-            supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            if (!supabaseClient) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
 
             // 1. Load initial workspace row
             const { data: row, error } = await supabaseClient
@@ -808,28 +854,30 @@
                 updateCloudStatusBadge('synced');
             } else {
                 cloudReady = true;
-                await pushStateToCloud();
+                await pushStateToCloud(true);
             }
 
             // 2. Subscribe to real-time changes from other family devices
-            supabaseClient
-                .channel('smartcart-family-sync')
-                .on(
-                    'postgres_changes',
-                    {
-                        event: '*',
-                        schema: 'public',
-                        table: 'smartcart_workspaces',
-                        filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
-                    },
-                    (payload) => {
-                        if (payload.new && payload.new.data) {
-                            applyCloudSnapshot(payload.new.data);
-                            updateCloudStatusBadge('synced');
+            if (!supabaseChannel) {
+                supabaseChannel = supabaseClient
+                    .channel('smartcart-family-sync')
+                    .on(
+                        'postgres_changes',
+                        {
+                            event: '*',
+                            schema: 'public',
+                            table: 'smartcart_workspaces',
+                            filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
+                        },
+                        (payload) => {
+                            if (payload.new && payload.new.data) {
+                                applyCloudSnapshot(payload.new.data);
+                                updateCloudStatusBadge('synced');
+                            }
                         }
-                    }
-                )
-                .subscribe();
+                    )
+                    .subscribe();
+            }
         }
 
         async function initCloudSync() {
@@ -849,7 +897,7 @@
 
             // Fallback to Firebase if configured
             if (!firebaseConfig) {
-                updateCloudStatusBadge('error');
+                updateCloudStatusBadge('error', 'Supabase SDK failed to load');
                 return;
             }
             try {
@@ -879,7 +927,7 @@
                             updateCloudStatusBadge('synced');
                         } else {
                             cloudReady = true;
-                            await pushStateToCloud();
+                            await pushStateToCloud(true);
                         }
                     },
                     (err) => {
@@ -893,19 +941,42 @@
             }
         }
 
+        // Automatically re-sync when Safari tab becomes visible again or device comes back online
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                if (lastCloudError) {
+                    initCloudSync();
+                } else if (cloudReady) {
+                    pushStateToCloud(false);
+                }
+            }
+        });
+
+        window.addEventListener('online', () => {
+            initCloudSync();
+        });
+
         window.__smartcartCloud = {
             pushStateToCloud,
             updateCloudStatusBadge,
             retrySync: initCloudSync,
+            loadLocalCache,
             showDebugAndRetry: () => {
                 if (lastCloudError && typeof showToast === 'function') {
-                    showToast(`Sync error: ${lastCloudError}`);
+                    const hint = isTransientNetworkError(lastCloudError)
+                        ? 'Network interrupted (check Wi-Fi/VPN or tap to retry)'
+                        : lastCloudError;
+                    showToast(`Sync error: ${hint}`);
                 }
                 initCloudSync();
             }
         };
 
         window.addEventListener('DOMContentLoaded', () => {
+            const cached = loadLocalCache();
+            if (cached) {
+                applyCloudSnapshot(cached);
+            }
             initCloudSync();
         });
     </script>
