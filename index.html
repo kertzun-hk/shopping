@@ -19,17 +19,17 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+                        sans: ['Inter', 'Noto Sans TC', 'system-ui', 'sans-serif'],
                     },
                     colors: {
                         brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            200: '#c7d2fe',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                            800: '#3730a3',
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            200: '#bbf7d0',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            800: '#166534',
                         }
                     }
                 }
@@ -37,7 +37,12 @@
         };
     </script>
     <style>
-        /* Hide scrollbars cleanly for horizontal pill strips */
+        html {
+            font-size: 16px;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        }
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -45,16 +50,9 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-        /* Smooth toast slide animation */
         @keyframes toastIn {
-            from {
-                opacity: 0;
-                transform: translateY(12px) scale(0.98);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .toast-enter {
             animation: toastIn 0.2s ease-out forwards;
@@ -643,10 +641,174 @@
 
     <!-- Immediate Family PIN Gate Helper (Available synchronously before module loads) -->
     <script>
-        window.submitFamilySignIn = function(e) {
-            if (e) e.preventDefault();
+        // =====================================================================
+        // SUPABASE CONFIG
+        // =====================================================================
+        const SUPABASE_URL = 'https://unjlbutavmgafejvacmq.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrWGQZ4J_a8kQr3tEw_yrRWbjbQ';
+        const SUPABASE_WORKSPACE_ID = 'family_shared';
+        const LOCAL_CACHE_KEY = 'smartcart_local_backup_v1';
+        const PIN_UNLOCK_STORAGE_KEY = 'smartcart_family_unlocked_v1';
+
+        let supabaseClient = null;
+        let cloudReady = false;
+        let lastSavedJson = '';
+        let lastCloudError = '';
+        let retryTimer = null;
+        let retryDelayMs = 2500;
+        let isInitializingCloud = false;
+        let activeRealtimeChannel = null;
+
+        function hasValidSupabaseConfig() {
+            return (
+                typeof window.supabase !== 'undefined' &&
+                typeof window.supabase.createClient === 'function' &&
+                SUPABASE_URL &&
+                SUPABASE_URL.startsWith('https://') &&
+                !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
+                SUPABASE_ANON_KEY &&
+                !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+            );
+        }
+
+        function updateCloudStatusBadge(status, detailMsg = '') {
+            if (detailMsg) lastCloudError = detailMsg;
+            const badge = document.getElementById('cloudSyncBadge');
+            const label = document.getElementById('cloudSyncLabel');
+            if (!badge || !label) return;
+            const isZh = typeof state !== 'undefined' && state.lang === 'zh-TW';
+            if (status === 'synced') {
+                lastCloudError = '';
+                badge.onclick = null;
+                badge.title = isZh ? '雲端已同步' : 'Cloud Synced';
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 rounded-xl shrink-0';
+                badge.innerHTML = `<i data-lucide="cloud-check" class="w-3.5 h-3.5 text-emerald-600"></i><span id="cloudSyncLabel">${isZh ? '雲端已同步' : 'Cloud Synced'}</span>`;
+            } else if (status === 'saving') {
+                badge.onclick = null;
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200/80 rounded-xl shrink-0';
+                badge.innerHTML = `<i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-600 animate-spin"></i><span id="cloudSyncLabel">${isZh ? '同步中...' : 'Syncing...'}</span>`;
+            } else if (status === 'connecting') {
+                badge.onclick = null;
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200/80 rounded-xl shrink-0';
+                badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5 text-slate-400"></i><span id="cloudSyncLabel">${isZh ? '連線中...' : 'Connecting...'}</span>`;
+            } else {
+                const reason = lastCloudError || (isZh ? '離線模式（點擊重試）' : 'Offline (Tap to retry)');
+                badge.title = reason;
+                badge.onclick = () => {
+                    if (lastCloudError && typeof showToast === 'function') {
+                        showToast(`Sync error: ${lastCloudError}`);
+                    }
+                    retryDelayMs = 2500;
+                    initCloudSync();
+                };
+                badge.className = 'cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[34px] text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 rounded-xl shrink-0 transition-colors';
+                badge.innerHTML = `<i data-lucide="cloud-off" class="w-3.5 h-3.5 text-rose-500"></i><span id="cloudSyncLabel">${isZh ? '離線 (重試)' : 'Offline (Retry)'}</span>`;
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function scheduleCloudRetry() {
+            if (retryTimer) clearTimeout(retryTimer);
+            retryTimer = setTimeout(() => {
+                retryTimer = null;
+                if (!cloudReady) {
+                    initCloudSync();
+                }
+            }, retryDelayMs);
+            retryDelayMs = Math.min(retryDelayMs * 1.5, 15000);
+        }
+
+        async function initCloudSync() {
+            if (isInitializingCloud) return;
+            isInitializingCloud = true;
+            if (retryTimer) {
+                clearTimeout(retryTimer);
+                retryTimer = null;
+            }
+            updateCloudStatusBadge('connecting');
+
+            try {
+                if (!hasValidSupabaseConfig()) {
+                    updateCloudStatusBadge('offline', 'Supabase script or config unavailable');
+                    return;
+                }
+
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                    auth: {
+                        persistSession: false,
+                        autoRefreshToken: false,
+                        detectSessionInUrl: false
+                    }
+                });
+
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Connection timed out (6s)')), 6000)
+                );
+
+                const queryPromise = supabaseClient
+                    .from('smartcart_workspaces')
+                    .select('data')
+                    .eq('id', SUPABASE_WORKSPACE_ID)
+                    .maybeSingle();
+
+                const { data: row, error } = await Promise.race([queryPromise, timeoutPromise]);
+
+                if (error) throw error;
+
+                if (row && row.data && Object.keys(row.data).length > 0) {
+                    applyRemoteState(row.data);
+                } else {
+                    const initialPayload = serializeStateForCloud();
+                    lastSavedJson = JSON.stringify(initialPayload);
+                    const { error: upsertErr } = await supabaseClient
+                        .from('smartcart_workspaces')
+                        .upsert({
+                            id: SUPABASE_WORKSPACE_ID,
+                            data: initialPayload,
+                            updated_at: new Date().toISOString()
+                        });
+                    if (upsertErr) throw upsertErr;
+                }
+
+                if (activeRealtimeChannel) {
+                    try { supabaseClient.removeChannel(activeRealtimeChannel); } catch (_) {}
+                }
+
+                activeRealtimeChannel = supabaseClient
+                    .channel('smartcart_family_sync')
+                    .on(
+                        'postgres_changes',
+                        {
+                            event: '*',
+                            schema: 'public',
+                            table: 'smartcart_workspaces',
+                            filter: `id=eq.${SUPABASE_WORKSPACE_ID}`
+                        },
+                        (payload) => {
+                            if (payload.new && payload.new.data) {
+                                applyRemoteState(payload.new.data);
+                            }
+                        }
+                    )
+                    .subscribe();
+
+                cloudReady = true;
+                retryDelayMs = 2500;
+                updateCloudStatusBadge('synced');
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                console.warn('Cloud sync unreachable, running offline:', msg);
+                updateCloudStatusBadge('offline', msg);
+                scheduleCloudRetry();
+            } finally {
+                isInitializingCloud = false;
+            }
+        }
+
+        window.submitFamilySignIn = function(event) {
+            if (event) event.preventDefault();
             if (typeof window.__moduleSubmitFamilySignIn === 'function') {
-                window.__moduleSubmitFamilySignIn(e);
+                window.__moduleSubmitFamilySignIn(event);
                 return;
             }
             const inputEl = document.getElementById('gatePinInput');
