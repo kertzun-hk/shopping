@@ -1294,39 +1294,74 @@
             }
 
             const buckets = [
-                { key: 'today', offset: 0, label: t('today'), badgeClass: 'bg-rose-600 text-white', cardClass: 'bg-white/95 border-rose-300' },
-                { key: 'tomorrow', offset: 1, label: t('tomorrow'), badgeClass: 'bg-amber-500 text-white', cardClass: 'bg-white/90 border-amber-200' },
-                { key: 'dayAfter', offset: 2, label: t('dayAfter'), badgeClass: 'bg-orange-500 text-white', cardClass: 'bg-white/85 border-orange-200' }
+                {
+                    key: 'today',
+                    offset: 0,
+                    label: t('today'),
+                    badgeClass: 'bg-white text-rose-700 shadow-xs',
+                    cardClass: 'bg-gradient-to-br from-rose-600 via-red-600 to-rose-700 border-rose-500 text-white shadow-md ring-2 ring-rose-400/50',
+                    titleClass: 'text-white',
+                    emptyClass: 'text-rose-100/90',
+                    icon: 'flame'
+                },
+                {
+                    key: 'tomorrow',
+                    offset: 1,
+                    label: t('tomorrow'),
+                    badgeClass: 'bg-amber-500 text-white',
+                    cardClass: 'bg-white/95 border-amber-300',
+                    titleClass: 'text-slate-900',
+                    emptyClass: 'text-slate-400',
+                    icon: ''
+                },
+                {
+                    key: 'dayAfter',
+                    offset: 2,
+                    label: t('dayAfter'),
+                    badgeClass: 'bg-orange-500 text-white',
+                    cardClass: 'bg-white/90 border-orange-200',
+                    titleClass: 'text-slate-900',
+                    emptyClass: 'text-slate-400',
+                    icon: ''
+                }
             ];
 
             grid.innerHTML = buckets.map((b) => {
+                const isToday = b.offset === 0;
                 const matches = state.storageItems.filter((item) => {
                     const diff = getDayOffsetFromToday(item.expiryDate);
-                    return b.offset === 0 ? (diff !== null && diff <= 0) : diff === b.offset;
+                    return isToday ? (diff !== null && diff <= 0) : diff === b.offset;
                 });
 
                 const dayWeather = weatherForecast.days[b.offset];
                 const weatherPillHtml = dayWeather
-                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200/80 text-[11px] font-bold text-slate-700 tabular-nums" title="High / Low">
-                        <i data-lucide="${dayWeather.icon}" class="w-3 h-3 text-amber-500"></i>
-                        <span class="text-rose-600">${dayWeather.high}°</span>
-                        <span class="text-slate-300">/</span>
-                        <span class="text-sky-600">${dayWeather.low}°C</span>
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isToday ? 'bg-white/15 border border-white/25 text-white' : 'bg-sky-50 border border-sky-200/80 text-slate-700'} text-[11px] font-bold tabular-nums" title="High / Low">
+                        <i data-lucide="${dayWeather.icon}" class="w-3 h-3 ${isToday ? 'text-amber-200' : 'text-amber-500'}"></i>
+                        <span class="${isToday ? 'text-white' : 'text-rose-600'}">${dayWeather.high}°</span>
+                        <span class="${isToday ? 'text-rose-200' : 'text-slate-300'}">/</span>
+                        <span class="${isToday ? 'text-sky-100' : 'text-sky-600'}">${dayWeather.low}°C</span>
                     </span>`
                     : '';
 
                 const itemsHtml = matches.length === 0
-                    ? `<p class="text-xs text-slate-400 italic py-1">${t('noExpiring')}</p>`
+                    ? `<p class="text-xs ${b.emptyClass} italic py-1">${t('noExpiring')}</p>`
                     : `<div class="flex flex-wrap gap-1.5 pt-1">
                         ${matches.map((item) => {
                             const loc = state.storageLocations.find((l) => l.id === item.locationId);
                             const diff = getDayOffsetFromToday(item.expiryDate);
                             const isOverdue = diff !== null && diff < 0;
+                            const chipClass = isToday
+                                ? (isOverdue
+                                    ? 'bg-amber-300 text-rose-950 border border-amber-200 shadow-2xs'
+                                    : 'bg-white text-rose-900 border border-white/90 shadow-2xs')
+                                : 'bg-amber-50 text-slate-800 border border-amber-200/80';
+                            const qtyClass = isToday ? 'text-rose-700/80' : 'text-slate-500';
+                            const locClass = isToday ? 'text-rose-800/80' : 'text-amber-800/80';
                             return `
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${isOverdue ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-amber-50 text-slate-800 border border-amber-200/80'}">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold ${chipClass}">
                                     <span>${escapeHtml(item.name)}</span>
-                                    <span class="text-[11px] font-semibold text-slate-500">×${item.qty}</span>
-                                    ${loc ? `<span class="text-[10px] text-amber-800/80">(${escapeHtml(localizeName(loc))})</span>` : ''}
+                                    <span class="text-[11px] font-bold ${qtyClass}">×${item.qty}</span>
+                                    ${loc ? `<span class="text-[10px] font-semibold ${locClass}">(${escapeHtml(localizeName(loc))})</span>` : ''}
                                 </span>
                             `;
                         }).join('')}
@@ -1335,7 +1370,10 @@
                 return `
                     <div class="rounded-xl border p-3 ${b.cardClass}">
                         <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="text-xs font-extrabold text-slate-900">${b.label}</span>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-extrabold ${b.titleClass}">
+                                ${b.icon ? `<i data-lucide="${b.icon}" class="w-3.5 h-3.5 text-amber-200 shrink-0"></i>` : ''}
+                                <span>${b.label}</span>
+                            </span>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 ${weatherPillHtml}
                                 <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full ${b.badgeClass} tabular-nums">${matches.length}</span>
