@@ -279,6 +279,26 @@
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <button
                             type="button"
+                            onclick="togglePresetSortMode()"
+                            id="presetSortBtn"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
+                            title="Sort presets"
+                        >
+                            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+                            <span id="presetSortBtnLabel">A–Z</span>
+                        </button>
+                        <button
+                            type="button"
+                            onclick="togglePresetCompactMode()"
+                            id="presetCompactBtn"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
+                            title="Toggle compact view"
+                        >
+                            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                            <span id="presetCompactBtnLabel">Compact</span>
+                        </button>
+                        <button
+                            type="button"
                             onclick="openManageShopsModal()"
                             class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
                         >
@@ -301,42 +321,55 @@
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                             <span id="newPresetBtnLabel">New Preset</span>
                         </button>
+                        <button
+                            type="button"
+                            onclick="togglePresetsCollapse()"
+                            id="presetsCollapseBtn"
+                            class="inline-flex items-center justify-center w-8 h-8 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-colors"
+                            title="Collapse or expand presets"
+                        >
+                            <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Preset Search -->
-                <div class="relative">
-                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input
-                        type="text"
-                        id="presetSearchInput"
-                        oninput="handlePresetSearch(this.value)"
-                        placeholder="Search presets (English or 中文)..."
-                        class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"
-                    >
-                    <button
-                        type="button"
-                        id="clearPresetSearchBtn"
-                        onclick="clearPresetSearch()"
-                        class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
-                    >
-                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
+                <div id="presetsCollapsibleBody" class="space-y-3">
+                    <!-- Preset Search -->
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="presetSearchInput"
+                            oninput="handlePresetSearch(this.value)"
+                            placeholder="Search presets (English or 中文)..."
+                            class="w-full pl-9 pr-8 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"
+                        >
+                        <button
+                            type="button"
+                            id="clearPresetSearchBtn"
+                            onclick="clearPresetSearch()"
+                            class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5"
+                        >
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
 
-                <!-- Shop Filter Pills -->
-                <div id="presetShopPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                    <!-- Populated dynamically -->
-                </div>
+                    <!-- Shop Filter Pills -->
+                    <div id="presetShopPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        <!-- Populated dynamically -->
+                    </div>
 
-                <!-- Category Filter Pills on Next Line -->
-                <div id="presetCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
-                    <!-- Populated dynamically -->
-                </div>
+                    <!-- Category Filter Pills on Next Line -->
+                    <div id="presetCategoryPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
+                        <!-- Populated dynamically -->
+                    </div>
 
-                <!-- Presets Grid -->
-                <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                    <!-- Populated dynamically -->
+                    <!-- Scrollable Bounded Presets Grid -->
+                    <div id="presetsGridWrapper" class="max-h-64 sm:max-h-72 overflow-y-auto pr-0.5 rounded-xl">
+                        <div id="presetsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -398,23 +431,26 @@
             </div>
 
             <!-- Active Shopping List Card -->
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-2xs space-y-3.5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-2xs space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <div>
                         <h2 id="shoppingListTitle" class="text-base font-extrabold text-slate-900">Shopping List</h2>
-                        <p id="shoppingListSubtitle" class="text-xs text-slate-500">Click any item name to mark it purchased, or switch its shop anytime</p>
+                        <p id="shoppingListSubtitle" class="text-xs text-slate-500">Tap item name to mark purchased, or switch its shop anytime</p>
                     </div>
                     <button
                         type="button"
                         id="clearShoppingBtn"
                         onclick="clearAllShoppingItems()"
-                        class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition-colors shrink-0"
+                        class="hidden inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl transition-colors shrink-0"
                     >
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         <span id="clearShoppingLabel">Clear All</span>
                     </button>
                 </div>
-                <div id="shoppingGroupsContainer" class="space-y-3">
+                <div id="shoppingShopFilterPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <!-- Populated dynamically -->
+                </div>
+                <div id="shoppingGroupsContainer" class="space-y-2">
                     <!-- Populated dynamically -->
                 </div>
             </div>
@@ -612,10 +648,9 @@
         // =====================================================================
         // OPTION A: SUPABASE CONFIG (Paste your Supabase Project URL & Anon Key)
         // =====================================================================
-        const SUPABASE_URL = 'https://unjlbutavmgafejvacmq.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrWGQZ4J_a8kQr3tEw_yrRWbjbQ';
+        const SUPABASE_URL = 'https://unjlbutavmqafevvacmq.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_-d65nrW8QZ4J_aBkQr3tEw_yrRMbjb0';
         const SUPABASE_WORKSPACE_ID = 'family_shared';
-
 
         // =====================================================================
         // OPTION B: FIREBASE CONFIG (Used automatically inside Gemini workspace)
@@ -1079,11 +1114,16 @@
             presetSearch: '',
             presetShopFilter: 'all',
             presetCategoryFilter: 'all',
+            presetCompact: true,
+            presetSortAlpha: true,
+            presetsCollapsed: false,
+            shoppingShopFilter: 'all',
             storageLocationFilter: 'all',
             recipeSearch: '',
             recipeCategoryFilter: 'all'
         };
 
+        const collapsedShoppingShops = {};
         const soonExpanded = {
             tomorrow: true,
             dayAfter: true
@@ -1898,11 +1938,47 @@
             lucide.createIcons();
         }
 
+        function togglePresetCompactMode() {
+            state.presetCompact = !state.presetCompact;
+            renderPresets();
+            lucide.createIcons();
+        }
+
+        function togglePresetSortMode() {
+            state.presetSortAlpha = !state.presetSortAlpha;
+            renderPresets();
+            lucide.createIcons();
+        }
+
+        function togglePresetsCollapse() {
+            state.presetsCollapsed = !state.presetsCollapsed;
+            const body = document.getElementById('presetsCollapsibleBody');
+            const btn = document.getElementById('presetsCollapseBtn');
+            if (body) body.classList.toggle('hidden', state.presetsCollapsed);
+            if (btn) {
+                btn.innerHTML = `<i data-lucide="${state.presetsCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-4 h-4"></i>`;
+            }
+            lucide.createIcons();
+        }
+
         function renderPresets() {
             const shopPills = document.getElementById('presetShopPills');
             const catPills = document.getElementById('presetCategoryPills');
             const grid = document.getElementById('presetsGrid');
+            const sortLabel = document.getElementById('presetSortBtnLabel');
+            const compactLabel = document.getElementById('presetCompactBtnLabel');
             if (!shopPills || !catPills || !grid) return;
+
+            if (sortLabel) {
+                sortLabel.textContent = state.presetSortAlpha
+                    ? (state.lang === 'zh-TW' ? '筆劃/A-Z' : 'A–Z')
+                    : (state.lang === 'zh-TW' ? '最新' : 'Recent');
+            }
+            if (compactLabel) {
+                compactLabel.textContent = state.presetCompact
+                    ? (state.lang === 'zh-TW' ? '詳盡' : 'Detailed')
+                    : (state.lang === 'zh-TW' ? '精簡' : 'Compact');
+            }
 
             if (state.presetShopFilter !== 'all' && !shops.some(s => s.id === state.presetShopFilter)) {
                 state.presetShopFilter = 'all';
@@ -1912,10 +1988,11 @@
             }
 
             shopPills.innerHTML = [
-                `<button type="button" onclick="selectPresetShopFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${state.presetShopFilter === 'all' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${t('allShops')}</button>`,
+                `<button type="button" onclick="selectPresetShopFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${state.presetShopFilter === 'all' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${t('allShops')} (${presets.length})</button>`,
                 ...shops.map(s => {
                     const active = state.presetShopFilter === s.id;
-                    return `<button type="button" onclick="selectPresetShopFilter('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))}</button>`;
+                    const count = presets.filter(p => p.shopId === s.id).length;
+                    return `<button type="button" onclick="selectPresetShopFilter('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))} <span class="opacity-75">(${count})</span></button>`;
                 })
             ].join('');
 
@@ -1928,22 +2005,59 @@
             ].join('');
 
             const q = state.presetSearch.trim().toLowerCase();
-            const filtered = presets.filter(p => {
+            let filtered = presets.filter(p => {
                 if (state.presetShopFilter !== 'all' && p.shopId !== state.presetShopFilter) return false;
                 if (state.presetCategoryFilter !== 'all' && (p.category || 'misc') !== state.presetCategoryFilter) return false;
                 if (q) {
                     const en = (p.name || '').toLowerCase();
                     const zh = (p.nameZh || '').toLowerCase();
-                    if (!en.includes(q) && !zh.includes(q)) return false;
+                    const shop = getShopById(p.shopId);
+                    const shopName = `${shop.name || ''} ${shop.nameZh || ''}`.toLowerCase();
+                    if (!en.includes(q) && !zh.includes(q) && !shopName.includes(q)) return false;
                 }
                 return true;
             });
+
+            if (state.presetSortAlpha) {
+                filtered = [...filtered].sort((a, b) =>
+                    getItemDisplayName(a).localeCompare(getItemDisplayName(b), state.lang === 'zh-TW' ? 'zh-Hant' : 'en', { sensitivity: 'base' })
+                );
+            }
 
             if (filtered.length === 0) {
                 grid.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-4 text-center">${state.lang === 'zh-TW' ? '找不到符合的預設項目' : 'No presets match your filter.'}</p>`;
                 return;
             }
 
+            if (state.presetCompact) {
+                grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-1.5';
+                grid.innerHTML = filtered.map(p => {
+                    const shop = getShopById(p.shopId);
+                    const unitText = getItemDisplayNote(p);
+                    return `
+                        <div class="group rounded-xl border border-slate-200/90 bg-slate-50/80 hover:bg-white hover:border-brand-300 px-2.5 py-2 flex items-center justify-between gap-1.5 transition-all">
+                            <button type="button" onclick="addPresetToShopping('${escapeHtml(p.id)}')" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                                <span class="text-base shrink-0">${p.icon || shop.emoji || '🛒'}</span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(getItemDisplayName(p))}</div>
+                                    <div class="text-[10px] text-slate-500 truncate">${escapeHtml(getShopDisplayName(shop))}${unitText ? ` · ${escapeHtml(unitText)}` : ''}</div>
+                                </div>
+                            </button>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" onclick="openEditPresetModal('${escapeHtml(p.id)}')" class="p-1 text-slate-400 hover:text-brand-600 rounded-md" title="${state.lang === 'zh-TW' ? '編輯預設' : 'Edit preset'}">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="deletePreset('${escapeHtml(p.id)}')" class="p-1 text-slate-400 hover:text-rose-600 rounded-md" title="${state.lang === 'zh-TW' ? '移除預設' : 'Remove preset'}">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            grid.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5';
             grid.innerHTML = filtered.map(p => {
                 const shop = getShopById(p.shopId);
                 const cat = getPresetCategoryById(p.category || 'misc');
@@ -2572,21 +2686,58 @@
             renderAll();
         }
 
+        function selectShoppingShopFilter(shopId) {
+            state.shoppingShopFilter = shopId;
+            renderShoppingSection();
+            lucide.createIcons();
+        }
+
+        function toggleShoppingShopGroup(shopId) {
+            collapsedShoppingShops[shopId] = !collapsedShoppingShops[shopId];
+            renderShoppingSection();
+            lucide.createIcons();
+        }
+
         function renderShoppingSection() {
             const container = document.getElementById('shoppingGroupsContainer');
+            const filterPills = document.getElementById('shoppingShopFilterPills');
             const clearBtn = document.getElementById('clearShoppingBtn');
             if (!container) return;
 
             if (clearBtn) clearBtn.classList.toggle('hidden', shoppingItems.length === 0);
             setText('shoppingBadgeCount', String(shoppingItems.length));
 
+            if (state.shoppingShopFilter !== 'all' && !shops.some(s => s.id === state.shoppingShopFilter)) {
+                state.shoppingShopFilter = 'all';
+            }
+
+            if (filterPills) {
+                if (shoppingItems.length === 0) {
+                    filterPills.innerHTML = '';
+                } else {
+                    const activeShops = shops.filter(s => shoppingItems.some(i => i.shopId === s.id));
+                    filterPills.innerHTML = [
+                        `<button type="button" onclick="selectShoppingShopFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${state.shoppingShopFilter === 'all' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${t('allShops')} (${shoppingItems.length})</button>`,
+                        ...activeShops.map(s => {
+                            const count = shoppingItems.filter(i => i.shopId === s.id).length;
+                            const active = state.shoppingShopFilter === s.id;
+                            return `<button type="button" onclick="selectShoppingShopFilter('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))} (${count})</button>`;
+                        })
+                    ].join('');
+                }
+            }
+
             if (shoppingItems.length === 0) {
-                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">${t('emptyShopping')}</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">${t('emptyShopping')}</p>`;
                 return;
             }
 
+            const visibleItems = state.shoppingShopFilter === 'all'
+                ? shoppingItems
+                : shoppingItems.filter(i => i.shopId === state.shoppingShopFilter);
+
             const grouped = new Map();
-            shoppingItems.forEach(item => {
+            visibleItems.forEach(item => {
                 const key = shops.some(s => s.id === item.shopId) ? item.shopId : (shops[0]?.id || 'misc');
                 if (!grouped.has(key)) grouped.set(key, []);
                 grouped.get(key).push(item);
@@ -2594,53 +2745,61 @@
 
             container.innerHTML = Array.from(grouped.entries()).map(([shopId, items]) => {
                 const shop = getShopById(shopId);
+                const isCollapsed = !!collapsedShoppingShops[shopId];
                 return `
-                    <div class="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-2.5 sm:p-3 space-y-2">
-                        <div class="flex items-center justify-between px-1">
-                            <div class="flex items-center gap-2">
-                                <span class="text-base">${shop.emoji || '🛒'}</span>
-                                <h3 class="text-sm font-extrabold text-slate-800">${escapeHtml(getShopDisplayName(shop))}</h3>
-                                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">${items.length}</span>
+                    <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-2 space-y-1.5">
+                        <button
+                            type="button"
+                            onclick="toggleShoppingShopGroup('${escapeHtml(shopId)}')"
+                            class="w-full flex items-center justify-between px-1 py-0.5 text-left"
+                        >
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-sm">${shop.emoji || '🛒'}</span>
+                                <h3 class="text-xs font-extrabold text-slate-800">${escapeHtml(getShopDisplayName(shop))}</h3>
+                                <span class="text-[11px] font-bold px-1.5 py-0.2 rounded-full bg-white border border-slate-200 text-slate-600 tabular-nums">${items.length}</span>
                             </div>
-                        </div>
-                        <div class="space-y-1.5">
-                            ${items.map(item => {
-                                const noteText = getItemDisplayNote(item);
-                                return `
-                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-slate-200/80 px-3 py-2.5 sm:py-2">
-                                        <button
-                                            type="button"
-                                            onclick="togglePurchaseItem('${escapeHtml(item.id)}')"
-                                            class="text-left min-w-0 flex-1 group rounded-lg py-0.5 transition-colors"
-                                            title="${state.lang === 'zh-TW' ? '點按名稱標記為已購' : 'Click item name to mark as purchased'}"
-                                        >
-                                            <div class="text-sm font-semibold text-slate-900 group-hover:text-brand-700 break-words sm:truncate transition-colors">${escapeHtml(getItemDisplayName(item))}</div>
-                                            ${noteText ? `<div class="text-xs text-slate-500 truncate">${escapeHtml(noteText)}</div>` : ''}
-                                        </button>
-                                        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                                            <select
-                                                onchange="changeShoppingItemShop('${escapeHtml(item.id)}', this.value)"
-                                                class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 sm:py-1 text-slate-700 focus:outline-none focus:border-brand-500 min-w-0 flex-1 sm:flex-initial sm:max-w-[140px]"
-                                                title="${state.lang === 'zh-TW' ? '更改商店' : 'Change shop'}"
+                            <i data-lucide="${isCollapsed ? 'chevron-down' : 'chevron-up'}" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </button>
+                        ${isCollapsed ? '' : `
+                            <div class="divide-y divide-slate-100 bg-white rounded-lg border border-slate-200/80">
+                                ${items.map(item => {
+                                    const noteText = getItemDisplayNote(item);
+                                    return `
+                                        <div class="flex items-center justify-between gap-1.5 px-2.5 py-1.5">
+                                            <button
+                                                type="button"
+                                                onclick="togglePurchaseItem('${escapeHtml(item.id)}')"
+                                                class="text-left min-w-0 flex-1 group flex items-baseline gap-1.5"
+                                                title="${state.lang === 'zh-TW' ? '點按名稱標記為已購' : 'Tap item name to mark as purchased'}"
                                             >
-                                                ${shops.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === item.shopId ? 'selected' : ''}>${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))}</option>`).join('')}
-                                            </select>
-                                            <div class="inline-flex items-center gap-1 bg-slate-100 rounded-lg px-1 py-0.5 shrink-0">
-                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', -1)" class="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">-</button>
-                                                <span class="text-xs font-bold text-slate-900 min-w-[1.25rem] text-center tabular-nums">${item.qty || 1}</span>
-                                                <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', 1)" class="w-7 h-7 sm:w-6 sm:h-6 flex items-center justify-center text-slate-700 hover:bg-white rounded-md font-bold text-xs">+</button>
+                                                <span class="text-xs sm:text-sm font-semibold text-slate-900 group-hover:text-brand-700 truncate transition-colors">${escapeHtml(getItemDisplayName(item))}</span>
+                                                ${noteText ? `<span class="text-[11px] text-slate-400 truncate shrink">${escapeHtml(noteText)}</span>` : ''}
+                                            </button>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                <select
+                                                    onchange="changeShoppingItemShop('${escapeHtml(item.id)}', this.value)"
+                                                    class="text-[11px] font-semibold bg-slate-50 border border-slate-200 rounded-md px-1.5 py-0.5 text-slate-700 focus:outline-none focus:border-brand-500 max-w-[92px] sm:max-w-[120px] truncate"
+                                                    title="${state.lang === 'zh-TW' ? '更改商店' : 'Change shop'}"
+                                                >
+                                                    ${shops.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === item.shopId ? 'selected' : ''}>${s.emoji || '🛒'} ${escapeHtml(getShopDisplayName(s))}</option>`).join('')}
+                                                </select>
+                                                <div class="inline-flex items-center bg-slate-100 rounded-md px-0.5">
+                                                    <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', -1)" class="w-5 h-5 flex items-center justify-center text-slate-700 hover:bg-white rounded font-bold text-xs">-</button>
+                                                    <span class="text-[11px] font-bold text-slate-900 min-w-[1.1rem] text-center tabular-nums">${item.qty || 1}</span>
+                                                    <button type="button" onclick="updateShoppingItemQty('${escapeHtml(item.id)}', 1)" class="w-5 h-5 flex items-center justify-center text-slate-700 hover:bg-white rounded font-bold text-xs">+</button>
+                                                </div>
+                                                <button type="button" onclick="openEditShoppingItemModal('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-brand-600 rounded" title="${state.lang === 'zh-TW' ? '編輯項目' : 'Edit item'}">
+                                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                </button>
+                                                <button type="button" onclick="deleteShoppingItem('${escapeHtml(item.id)}')" class="p-1 text-slate-400 hover:text-rose-600 rounded" title="${state.lang === 'zh-TW' ? '刪除項目' : 'Delete item'}">
+                                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                </button>
                                             </div>
-                                            <button type="button" onclick="openEditShoppingItemModal('${escapeHtml(item.id)}')" class="p-1.5 sm:p-1 text-slate-400 hover:text-brand-600 rounded-lg shrink-0" title="${state.lang === 'zh-TW' ? '編輯項目' : 'Edit item'}">
-                                                <i data-lucide="pencil" class="w-4 h-4"></i>
-                                            </button>
-                                            <button type="button" onclick="deleteShoppingItem('${escapeHtml(item.id)}')" class="p-1.5 sm:p-1 text-slate-400 hover:text-rose-600 rounded-lg shrink-0" title="${state.lang === 'zh-TW' ? '刪除項目' : 'Delete item'}">
-                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                            </button>
                                         </div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
                     </div>
                 `;
             }).join('');
@@ -3183,9 +3342,12 @@
                         </button>
                     </div>
                     <form onsubmit="submitNewRecipe(event)" class="space-y-3">
-                        <div class="flex gap-2">
-                            <input type="text" id="newRecIcon" value="🍲" maxlength="4" class="w-12 text-center px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                            <input type="text" id="newRecTitle" required placeholder="${state.lang === 'zh-TW' ? '食譜名稱...' : 'Recipe title...'}" class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-brand-500">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '選擇圖示' : 'Choose Icon'}</label>
+                            ${renderIconPicker('newRecIcon', 'newRecIconPicker', '🍲', ICON_CHOICES.recipeCat)}
+                        </div>
+                        <div>
+                            <input type="text" id="newRecTitle" required placeholder="${state.lang === 'zh-TW' ? '食譜名稱...' : 'Recipe title...'}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-brand-500">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '食譜分類' : 'Category'}</label>
@@ -3195,11 +3357,11 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '食材（每行一項，可加 ×數量）' : 'Ingredients (one per line, optional ×qty)'}</label>
-                            <textarea id="newRecIngredients" rows="3" placeholder="Bok Choy ×1&#10;Soy Sauce ×1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                            <textarea id="newRecIngredients" rows="3" placeholder="Bok Choy ×1&#10;Soy Sauce ×1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-y"></textarea>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '做法步驟（每行一步）' : 'Steps (one per line)'}</label>
-                            <textarea id="newRecSteps" rows="4" placeholder="${state.lang === 'zh-TW' ? '輸入步驟...' : 'Enter cooking steps...'}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm"></textarea>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '做法步驟（可拖拉右下角調整輸入框大小）' : 'Steps (drag bottom-right corner to resize)'}</label>
+                            <textarea id="newRecSteps" rows="6" placeholder="${state.lang === 'zh-TW' ? '輸入做法步驟...' : 'Enter cooking steps...'}" class="w-full min-h-[150px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-y focus:outline-none focus:bg-white focus:border-brand-500"></textarea>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '來源網址（選填）' : 'Source URL (optional)'}</label>
@@ -3259,9 +3421,12 @@
                         </button>
                     </div>
                     <form onsubmit="submitEditRecipe(event, '${escapeHtml(recipe.id)}')" class="space-y-3">
-                        <div class="flex gap-2">
-                            <input type="text" id="editRecIcon" value="${escapeHtml(recipe.icon || '🍲')}" maxlength="4" class="w-12 text-center px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
-                            <input type="text" id="editRecTitle" value="${escapeHtml(getRecipeDisplayTitle(recipe))}" required class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-brand-500">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '選擇圖示' : 'Choose Icon'}</label>
+                            ${renderIconPicker('editRecIcon', 'editRecIconPicker', recipe.icon || '🍲', ICON_CHOICES.recipeCat)}
+                        </div>
+                        <div>
+                            <input type="text" id="editRecTitle" value="${escapeHtml(getRecipeDisplayTitle(recipe))}" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:bg-white focus:border-brand-500">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '食譜分類' : 'Category'}</label>
@@ -3271,11 +3436,11 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '食材（每行一項，可加 ×數量）' : 'Ingredients (one per line, optional ×qty)'}</label>
-                            <textarea id="editRecIngredients" rows="3" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">${escapeHtml(ingText)}</textarea>
+                            <textarea id="editRecIngredients" rows="3" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-y">${escapeHtml(ingText)}</textarea>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '做法步驟（每行一步）' : 'Steps (one per line)'}</label>
-                            <textarea id="editRecSteps" rows="4" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">${escapeHtml(stepsText)}</textarea>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '做法步驟（可拖拉右下角調整輸入框大小）' : 'Steps (drag bottom-right corner to resize)'}</label>
+                            <textarea id="editRecSteps" rows="6" class="w-full min-h-[150px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-y focus:outline-none focus:bg-white focus:border-brand-500">${escapeHtml(stepsText)}</textarea>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">${state.lang === 'zh-TW' ? '來源網址（選填）' : 'Source URL (optional)'}</label>
@@ -3639,9 +3804,9 @@
                                         <span>${isStepsOpen ? t('hideSteps') : t('showSteps')} (${steps.length})</span>
                                     </button>
                                     ${isStepsOpen ? `
-                                        <ol class="list-decimal list-inside space-y-1.5 text-sm text-slate-700 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
+                                        <ul class="space-y-1.5 text-sm text-slate-700 bg-slate-50/80 p-3 rounded-xl border border-slate-200/60">
                                             ${steps.map(st => `<li class="leading-relaxed">${escapeHtml(st)}</li>`).join('')}
-                                        </ol>
+                                        </ul>
                                     ` : ''}
                                     ${safeSourceUrl ? `
                                         <div class="pt-0.5">
